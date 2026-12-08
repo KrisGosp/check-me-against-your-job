@@ -133,42 +133,42 @@ Pin these in PR1. The newest majors do not work together yet.
 ## PR1: foundation
 
 **Depends on**
-- [ ] `docs/career_capital.md` committed (done)
+- [x] `docs/career_capital.md` committed (done)
 
 **Files**
-- [ ] `package.json`, `package-lock.json`, `tsconfig.json`, `eslint.config.mjs`, `vitest.config.ts`, `.gitignore`
-- [ ] `src/domain/types.ts`, and a `.gitkeep` in each other folder under `src/`
-- [ ] `scripts/load-env.mjs`, `scripts/check-repo.mjs`
-- [ ] `test/boundaries.test.ts`, `test/load-env.test.ts`, `test/check-repo.test.ts`
+- [x] `package.json`, `package-lock.json`, `tsconfig.json`, `eslint.config.mjs`, `vitest.config.ts`, `.gitignore`
+- [x] `src/domain/types.ts`, and a `.gitkeep` in each other folder under `src/`
+- [x] `scripts/load-env.mjs`, `scripts/check-repo.mjs`
+- [x] `test/boundaries.test.ts`, `test/load-env.test.ts`, `test/check-repo.test.ts`
 
 **Change**
-- [ ] The folder table above becomes one table in `eslint.config.mjs`. For each folder, `no-restricted-imports` rejects every import that the table does not allow, and `no-restricted-syntax` rejects `import()`. Test files are exempt.
-- [ ] `scripts/check-repo.mjs` reads every tracked or new file that Git does not ignore (`git ls-files --cached --others --exclude-standard`). It skips test files, `docs/`, `*.md`, and `package-lock.json`. It fails in three cases:
+- [x] The folder table above becomes one table in `eslint.config.mjs`. For each folder, `no-restricted-imports` rejects every import that the table does not allow, and `no-restricted-syntax` rejects `import()`. Test files are exempt.
+- [x] `scripts/check-repo.mjs` reads every tracked or new file that Git does not ignore (`git ls-files --cached --others --exclude-standard`). It skips test files, `docs/`, `*.md`, and `package-lock.json`. It fails in three cases:
 	- `git check-ignore .env.local` fails.
 	- A file other than `src/source/load.ts` contains `career_capital`. The script builds the word from two parts so that it does not match itself.
 	- A file contains an absolute personal path: a drive letter followed by a slash or backslash, `/Users/`, or `/home/`.
-- [ ] `scripts/load-env.mjs` finds the main checkout with `git rev-parse --path-format=absolute --git-common-dir` and loads its `.env.local` if present. Variables that are already set keep their values. Without Git, or outside a repository, it does nothing and does not throw, so a Vercel build cannot fail on it.
-- [ ] `npm test` is `vitest run`. It covers `test/`, `src/`, and `scripts/`.
-- [ ] `npm run verify` runs `tsc --noEmit`, `eslint .`, `npm test`, and `node scripts/check-repo.mjs`.
+- [x] `scripts/load-env.mjs` finds the main checkout with `git rev-parse --path-format=absolute --git-common-dir` and loads its `.env.local` if present. Variables that are already set keep their values. Without Git, or outside a repository, it does nothing and does not throw, so a Vercel build cannot fail on it.
+- [x] `npm test` is `vitest run`. It covers `test/`, `src/`, and `scripts/`.
+- [x] `npm run verify` runs `tsc --noEmit`, `eslint .`, `npm test`, and `node scripts/check-repo.mjs`.
 
 **Result you see**
-- [ ] `npm run verify` exits 0 in a fresh clone after `npm ci`. There is no page yet.
+- [x] `npm run verify` exits 0 in a fresh clone after `npm ci`. There is no page yet.
 
 **Unit**
-- [ ] `test/boundaries.test.ts` lints code strings with `ESLint.lintText` at virtual paths. It covers at least one allowed and one forbidden import per folder, a `..` escape, `export … from`, and `import()`.
-- [ ] `load-env` in a temporary repository with a worktree loads a variable from the main checkout.
-- [ ] `load-env` returns without an error in a folder outside any repository, and with no `git` on `PATH`.
-- [ ] `check-repo` on a temporary repository fails for the skill file's name in `scripts/` or at the root, and for a personal path. It passes for the same strings in `docs/`.
+- [x] `test/boundaries.test.ts` lints code strings with `ESLint.lintText` at virtual paths. It covers at least one allowed and one forbidden import per folder, a `..` escape, `export … from`, and `import()`.
+- [x] `load-env` in a temporary repository with a worktree loads a variable from the main checkout.
+- [x] `load-env` returns without an error in a folder outside any repository, and with no `git` on `PATH`.
+- [x] `check-repo` on a temporary repository fails for the skill file's name in `scripts/` or at the root, and for a personal path. It passes for the same strings in `docs/`.
 
 **Live**
-- [ ] In a new worktree, run `npm ci && npm run verify`. Pass: exit 0.
-- [ ] Add `import "node:fs"` to a file in `src/domain`, run `npm run verify`. Pass: non-zero exit that names the file. Remove it.
-- [ ] Write the skill file's name into a file in `src/server`, run `npm run verify`. Pass: `check-repo` fails and names the file. Remove it.
-- [ ] Write a made-up home folder path into a file in `scripts`, run `npm run verify`. Pass: `check-repo` fails and names the file. Remove it.
-- [ ] From the worktree, load a harmless test variable from the main checkout's `.env.local` through `load-env.mjs`. Pass: the value prints. If you created the file or the line for this box, remove it afterwards.
+- [x] In a new worktree, run `npm ci && npm run verify`. Pass: exit 0.
+- [x] Add `import "node:fs"` to a file in `src/domain`, run `npm run verify`. Pass: non-zero exit that names the file. Remove it.
+- [x] Write the skill file's name into a file in `src/server`, run `npm run verify`. Pass: `check-repo` fails and names the file. Remove it.
+- [x] Write a made-up home folder path into a file in `scripts`, run `npm run verify`. Pass: `check-repo` fails and names the file. Remove it.
+- [x] From the worktree, load a harmless test variable from the main checkout's `.env.local` through `load-env.mjs`. Pass: the value prints. If you created the file or the line for this box, remove it afterwards.
 
 **Perf**
-- [ ] Metric: wall time of `npm run verify`. Probe: three runs, median. Baseline: none, `main` has no code. Fails above 60 s.
+- [x] Metric: wall time of `npm run verify`. Probe: three runs, median. Baseline: none, `main` has no code. Fails above 60 s.
 
 ## PR2: page, route, input limits, verify skill
 
