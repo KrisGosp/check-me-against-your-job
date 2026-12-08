@@ -1,3 +1,5 @@
 *.pdf
 .kstack/
 .env*.local
+node_modules/
+*.tsbuildinfo

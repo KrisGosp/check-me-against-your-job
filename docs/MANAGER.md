@@ -8,7 +8,7 @@ Estimates are the manager's own, with 20-30% buffer.
 
 | PR | Goal | Estimate (with buffer) | Actual | Verdict |
 |----|------|------------------------|--------|---------|
-| PR1 | Foundation: folders, lint boundaries, tests, `npm run verify` | 2 h | | |
+| PR1 | Foundation: folders, lint boundaries, tests, `npm run verify` | 2 h | about 0.7 h, fix round included (commit times) | VERIFIED (after fix round 1) |
 | PR2 | Page, route, input limits, verify skill | 3 h | | |
 | PR3 | A pasted ad gets checked results | 3.5 h | | |
 | PR4 | The 10 ads pass (includes correcting the expected files) | 5 h | | |
@@ -45,6 +45,16 @@ Found but not fixed. Revisit after the MVP.
 | PROJECT review 1 | Loading `.env.local` from a git worktree has no named mechanism | MINOR | plan review: PR1 must provide one |
 | PROJECT review 1 | "Visitor" for the rate limit is not defined (IP or cookie) | MINOR | the plan decides |
 | PROJECT review 1 | 20 h total is tight if tuning to zero misses runs long | MINOR | check when estimating the plan |
+| PR1 review | URL exemption in `check-repo` hides a path after a comma or in a query string | MINOR | log only |
+| PR1 review | `check-repo` false positives: `${root}/home/app`, `{a:/re/}` | MINOR | fix only if a later PR hits it |
+| PR1 review | `check-repo` misses `/var/home/`, UNC `Users` shares and `/root/` | MINOR | log only |
+| PR1 review | A name like `a.test.helper.ts` escapes both the lint and `check-repo` | MINOR | revisit after the MVP |
+| PR1 review | Lint misses `process["getBuiltinModule"]()` and `require.resolve()` | MINOR | log only |
+| PR1 review | `.next/` is not ignored, so `verify` will fail once PR2 adds `next build` | MINOR | add to the PR2 hand-out |
+| PR1 review | `load-env` finds no `.env.local` with a bare repo or separate git dir | MINOR | log only |
+| PR1 review 2 | Report has stale text (old commit, "commit this report", a plan difference already settled) | MINOR | log only |
+| PR1 review 2 | The drafted PR body leaves out the `docs/` changes and the logged lint gaps | MINOR | log only |
+| PR1 review 2 | `check-repo` matches `/Users/` case-sensitively | MINOR | log only |
 
 ## For the plan review
 
@@ -65,6 +75,10 @@ MINOR findings from plan review 2. There is no further plan run, so add each to 
 13. Vitest needs the `@/` alias set up.
 14. PR6's perf baseline breaks the parent-branch rule. State the exception.
 
+## For every hand-out from PR2
+
+Ask for the command and its output under each live and perf box in the report (missed in PR1).
+
 ## Cut or deferred
 
 ## Log
@@ -77,3 +91,5 @@ One line per event: plan approved, verdict for a PR, fix round opened, cut.
 - 2026-12-08: plan review 2 failed (2 blocking: PR4 and PR5 both edit the verify skill feature index, PR6 preview box cannot fail). New plan run requested.
 - 2026-12-08: user declined another plan revision and confirmed that skill terms stay as written in the ad.
 - 2026-12-08: plan approved with two conditions (see "Approval conditions"). The two blocking findings are handled by those conditions, not by a plan change.
+- 2026-12-08: PR1 INCONCLUSIVE (all boxes passed on rerun, report lacks the output). Fix round 1 opened.
+- 2026-12-08: PR1 VERIFIED (fresh reviewer reran every box, all passed, no blocking findings).
