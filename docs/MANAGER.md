@@ -8,6 +8,25 @@ Estimates are the manager's own, with 20-30% buffer.
 
 | PR | Goal | Estimate (with buffer) | Actual | Verdict |
 |----|------|------------------------|--------|---------|
+| PR1 | Foundation: folders, lint boundaries, tests, `npm run verify` | 2 h | | |
+| PR2 | Page, route, input limits, verify skill | 3 h | | |
+| PR3 | A pasted ad gets checked results | 3.5 h | | |
+| PR4 | The 10 ads pass (includes correcting the expected files) | 5 h | | |
+| PR5 | Result layout, Bulgarian, friendly lines, sample | 2.5 h | | |
+| PR6 | Public Vercel URL | 2 h | | |
+
+Total 18 h, buffer included. Available: 20 h (8 to 22 December, about 10 h a week). Nothing moved to the later list. The 2 h left is all the room for fix rounds beyond the buffer.
+
+## Approval conditions
+
+The plan is approved as written, with these. They override `PLAN.md` where the two differ.
+
+1. **PR4 before PR5, never in parallel.** Hand out PR5 only after PR4 is VERIFIED and merged. PR5 branches from `main` with PR4 in it.
+2. **PR6 is handed out with the command below**, which adds the preview pass condition, the protection bypass and the rollback step. Before handing it out, check that `VERCEL_AUTOMATION_BYPASS_SECRET` is in `.env.local`.
+
+```
+/pstack:poteto-mode Goal: the public Vercel URL checks an ad with no login. Do PR6 from docs/PLAN.md. The bar is its verification boxes, with these three additions. (1) The preview box passes only if, on the preview deployment, "Try a sample" gives at least one "Yes" and at least one "Not on my list" with "Yes" first, and the "JS, relational databases" ad passes the PR3 and PR5 predicates. Do not merge until it passes; a login page is a fail, not a skip. (2) To get past preview protection, use Vercel's Protection Bypass for Automation: send VERCEL_AUTOMATION_BYPASS_SECRET from .env.local in the x-vercel-protection-bypass header. Never commit, print or log it. (3) If the post-merge production box fails, roll production back to the previous deployment in Vercel at once, then run the same box on the rolled-back URL, report both results and stop. If that fails too, tell the operator so they can decide whether to take the URL down. Out of scope: accounts, a database or counter store, a CV source, non-tech checks, Bulgarian page text, fetching an ad from a link. Delegate the coding to subagents. Tick your PR's boxes in docs/PLAN.md as they pass. Write your reply to docs/reports/PR6.md when done.
+```
 
 ## Issue list
 
@@ -29,17 +48,22 @@ Found but not fixed. Revisit after the MVP.
 
 ## For the plan review
 
-MINOR findings from plan review 1. A new plan run settles them.
+MINOR findings from plan review 2. There is no further plan run, so add each to the hand-out of the PR named here: PR1 gets 2, 3, 13. PR3 gets 1, 4, 9. PR4 gets 5, 6, 11, 12. PR5 gets 7, 8. PR6 gets 14. Item 11 also holds for every PR. Item 10 is settled: the user confirmed that terms stay as the ad wrote them.
 
-1. PR3 does not say the matcher returns `language` (en/bg) and holds the language rule, so PR4 and PR5 may both edit `matcher.ts`.
-2. PR4 changes matching behaviour but does not list the verify skill, which PR5 also edits. Say whether PR5's live boxes run on PR4's tuned prompt.
-3. `npm test` is never defined (PROJECT section 3 needs it).
-4. No box checks that no personal path is committed (PR1).
-5. `load-env.mjs` must not break a build with no git (Vercel). Add a test.
-6. The `career_capital` check must cover all tracked non-test, non-docs files and allow only the loader module.
-7. The eval does not say how it loads settings or which runner it uses.
-8. Perf baselines in PR4 and PR6 do not compare like with like.
-9. Smaller: PR5 bundles four changes; the "no technical skills" message has no stated language; local `x-forwarded-for` spoofing belongs under "Logged"; Vercel Preview needs the API key too; the plan's issue table misses the worktree `.env.local` row; the eval could also report non-tech requirements and nice-to-have labels.
+1. No PR3 box checks that Yes results are above the rest on the JS ad, and no unit test covers either sort order in `verify()`.
+2. The personal-path check as worded also matches `http://` and `https://`. Add a unit case where a URL passes.
+3. The `..` lint ban clashes with `run.ts` importing `../load-env.mjs`. Limit the ban to `src/`.
+4. `SkillSource.text` does not say raw or normalized. `career_capital.md` is CRLF here and LF in git.
+5. Scorer: say that only "Yes" results match expected mentions.
+6. The probes need a "must be Not on my list" field that the expected-file format lacks.
+7. PR5's file list misses `src/app/**`.
+8. PR5's perf box: 1.2x on AI latency is noise, and `measure` does not count AI requests.
+9. The "no tone or humour instruction" test has no concrete predicate.
+10. The copied-term rule (German terms stay German in English results) needs the user's sign-off before PR3.
+11. PR bodies are public: no ad names, no links into `.verify/`.
+12. PR4's cost limit has no Change item that makes the eval read `usage`.
+13. Vitest needs the `@/` alias set up.
+14. PR6's perf baseline breaks the parent-branch rule. State the exception.
 
 ## Cut or deferred
 
@@ -50,3 +74,6 @@ One line per event: plan approved, verdict for a PR, fix round opened, cut.
 - 2026-12-08: intake complete, PROJECT.md written.
 - 2026-12-08: PROJECT.md approved by the user.
 - 2026-12-08: plan review 1 failed (2 blocking: live boxes outside the verify skill, eval matches "Yes" by unstable term text). New plan run requested.
+- 2026-12-08: plan review 2 failed (2 blocking: PR4 and PR5 both edit the verify skill feature index, PR6 preview box cannot fail). New plan run requested.
+- 2026-12-08: user declined another plan revision and confirmed that skill terms stay as written in the ad.
+- 2026-12-08: plan approved with two conditions (see "Approval conditions"). The two blocking findings are handled by those conditions, not by a plan change.
