@@ -146,7 +146,7 @@ Pin these in PR1. The newest majors do not work together yet.
 - [x] `scripts/check-repo.mjs` reads every tracked or new file that Git does not ignore (`git ls-files --cached --others --exclude-standard`). It skips test files, `docs/`, `*.md`, and `package-lock.json`. It fails in three cases:
 	- `git check-ignore .env.local` fails.
 	- A file other than `src/source/load.ts` contains `career_capital`. The script builds the word from two parts so that it does not match itself.
-	- A file contains an absolute personal path: a drive letter followed by a slash or backslash, `/Users/`, or `/home/`.
+	- A file contains an absolute personal path: a drive letter followed by a slash or backslash, `/Users/`, or `/home/`. The last two count only where a path starts, including the Git Bash and WSL forms (accepted by the operator). Web URLs do not count.
 - [x] `scripts/load-env.mjs` finds the main checkout with `git rev-parse --path-format=absolute --git-common-dir` and loads its `.env.local` if present. Variables that are already set keep their values. Without Git, or outside a repository, it does nothing and does not throw, so a Vercel build cannot fail on it.
 - [x] `npm test` is `vitest run`. It covers `test/`, `src/`, and `scripts/`.
 - [x] `npm run verify` runs `tsc --noEmit`, `eslint .`, `npm test`, and `node scripts/check-repo.mjs`.

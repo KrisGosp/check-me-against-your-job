@@ -37,7 +37,7 @@ Perf passes. The median of three runs is 14.0 s against a limit of 60 s, with a 
 
 ## What differs from the plan
 
-- `check-repo` flags `/Users/` and `/home/` only where a path starts, including the Git Bash and WSL forms. The plan says any file that contains them. The plain rule would fail a later `src/app/home/` folder.
+- `check-repo` flags `/Users/` and `/home/` only where a path starts, including the Git Bash and WSL forms. The plan says any file that contains them. The plain rule would fail a later `src/app/home/` folder. You accepted this change.
 - ESLint also rejects `require()`, `import = require()`, `import()` inside a type, and `process.getBuiltinModule()`. A file under `src/` outside the six folders may import nothing.
 - An allowed name also allows its subpaths. `node:fs` allows `node:fs/promises`, and `react` does not allow `react-dom`.
 - `package.json` has `"type": "module"` and `@types/node`.
