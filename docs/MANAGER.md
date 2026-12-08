@@ -18,10 +18,11 @@ Found but not fixed. Revisit after the MVP.
 
 ## Cut or deferred
 
-- "Proven" verdict and repo indexing: moved to Later at intake (2026-12-08), user's call. v1 uses the CV only.
+- Repo indexing and the "Proven" verdict with code links: not in the v1 spec (2026-12-08).
+- "Close" verdict and skill grading: moved to Later, user's v1 spec (2026-12-08).
 
 ## Log
 
 One line per event: plan approved, verdict for a PR, fix round opened, cut.
 
-- 2026-12-08: intake done, PROJECT.md written, awaiting approval.
+- 2026-12-08: intake redone from the user's v1 spec, PROJECT.md written, awaiting approval.
