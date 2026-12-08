@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "vitest run",
-    "verify": "tsc --noEmit && eslint . && npm test"
+    "verify": "tsc --noEmit && eslint . && npm test && node scripts/check-repo.mjs"
   },
   "dependencies": {
     "next": "16.5.1"
