@@ -8,7 +8,7 @@ Estimates are the manager's own, with 20-30% buffer.
 
 | PR | Goal | Estimate (with buffer) | Actual | Verdict |
 |----|------|------------------------|--------|---------|
-| PR1 | Foundation: folders, lint boundaries, tests, `npm run verify` | 2 h | about 0.3 h (commit times) | INCONCLUSIVE, fix round 1 |
+| PR1 | Foundation: folders, lint boundaries, tests, `npm run verify` | 2 h | about 0.7 h, fix round included (commit times) | VERIFIED (after fix round 1) |
 | PR2 | Page, route, input limits, verify skill | 3 h | | |
 | PR3 | A pasted ad gets checked results | 3.5 h | | |
 | PR4 | The 10 ads pass (includes correcting the expected files) | 5 h | | |
@@ -52,6 +52,9 @@ Found but not fixed. Revisit after the MVP.
 | PR1 review | Lint misses `process["getBuiltinModule"]()` and `require.resolve()` | MINOR | log only |
 | PR1 review | `.next/` is not ignored, so `verify` will fail once PR2 adds `next build` | MINOR | add to the PR2 hand-out |
 | PR1 review | `load-env` finds no `.env.local` with a bare repo or separate git dir | MINOR | log only |
+| PR1 review 2 | Report has stale text (old commit, "commit this report", a plan difference already settled) | MINOR | log only |
+| PR1 review 2 | The drafted PR body leaves out the `docs/` changes and the logged lint gaps | MINOR | log only |
+| PR1 review 2 | `check-repo` matches `/Users/` case-sensitively | MINOR | log only |
 
 ## For the plan review
 
@@ -89,3 +92,4 @@ One line per event: plan approved, verdict for a PR, fix round opened, cut.
 - 2026-12-08: user declined another plan revision and confirmed that skill terms stay as written in the ad.
 - 2026-12-08: plan approved with two conditions (see "Approval conditions"). The two blocking findings are handled by those conditions, not by a plan change.
 - 2026-12-08: PR1 INCONCLUSIVE (all boxes passed on rerun, report lacks the output). Fix round 1 opened.
+- 2026-12-08: PR1 VERIFIED (fresh reviewer reran every box, all passed, no blocking findings).
