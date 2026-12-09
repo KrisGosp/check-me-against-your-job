@@ -30,10 +30,10 @@ function importAndPrint(script: string, env: NodeJS.ProcessEnv) {
 	return execFileSync(process.execPath, ["--input-type=module", "-e", code], { cwd: dirname(script), env, encoding: "utf8" }).trim();
 }
 
-function testEnv(extra: NodeJS.ProcessEnv = {}) {
+function testEnv(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
 	const replaced = ["LOAD_ENV_TEST", ...Object.keys(extra)].map((key) => key.toUpperCase());
 	const kept = Object.entries(process.env).filter(([key]) => !replaced.includes(key.toUpperCase()));
-	return { ...Object.fromEntries(kept), ...extra };
+	return { ...Object.fromEntries(kept), ...extra } as NodeJS.ProcessEnv;
 }
 
 function repoWithWorktree() {
