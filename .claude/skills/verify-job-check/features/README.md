@@ -1,0 +1,32 @@
+# Job-check verification map
+
+This folder is the maintained source for verifying what a visitor can do on the job-check page. Read this index before you drive the app, then use the feature file as the recipe. Each `<name>.md` has a driver `<name>.mjs` that `scripts/drive.mjs --feature <name>` runs.
+
+## Baseline preconditions
+
+- A fresh server from `scripts/launch.mjs` for each run. The rate limit lives in server memory, so a reused server carries earlier checks.
+- `scripts/doctor.mjs` passes for that run.
+- An installed Chrome or Edge. `playwright-core` drives it and downloads nothing.
+- Never drive a server this run did not start.
+
+## Driving conventions
+
+- Start every recipe from a freshly loaded page.
+- Use the accessible names: the `Job ad` textbox, the `Check` button, and the `alert` inside the form.
+- Use made-up ad text only. No real ad, company, or ad name goes into a command, a script, or evidence.
+- Each check in a recipe is one `check(...)` predicate in the driver, so `result.md` lists it as PASS or FAIL.
+
+## Proof and skip reporting
+
+- Capture the action and the resulting state: a screenshot after each action, the ARIA snapshot of the final page, and the `/api/check` status and body.
+- Settings proof reads `server.log` in the run folder, because a value the server loaded is visible only there.
+- Report a box you could not run with the command you tried and the precondition that was missing. Do not count a box as passed through a different path.
+
+## Feature entry contract
+
+Each feature file starts with an H1 title and one paragraph about the visible behavior, then four H2 sections in this order: `Sub-features`, `How to get to it (user POV)`, `Driving it with drive.mjs`, `Gotchas`.
+
+## Features
+
+- [Input limits](./limits.md) covers the length refusal and the hourly rate refusal.
+- [Settings](./settings.md) covers a worktree server reading the main checkout's `.env.local`.

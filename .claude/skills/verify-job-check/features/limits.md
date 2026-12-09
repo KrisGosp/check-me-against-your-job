@@ -1,0 +1,32 @@
+# Input limits
+
+A visitor who pastes more than 10,000 characters sees a length message and the ad is not cut. A visitor who checks an 11th time within an hour sees a rate message. Until PR3, an accepted ad shows "Checking is not connected yet."
+
+## Sub-features
+
+- `long` refuses a pasted ad of 10,001 characters with "This ad is too long. Paste at most 10,000 characters." The box keeps every character, because it has no `maxLength`.
+- `rate` accepts 10 checks per visitor per hour and refuses the 11th with "You have used all 10 checks for this hour. Try again later."
+- A refused long ad does not use up one of the 10 checks.
+
+## How to get to it (user POV)
+
+- Open the page, paste the ad into `Job ad`, and choose `Check`.
+
+## Driving it with drive.mjs
+
+Preconditions:
+
+- A fresh server from `launch.mjs` (start mode for PR boxes, dev mode is fine for a quick look) and a passing `doctor.mjs`.
+- No check has run on that server yet. A rerun of `rate` needs a new launch.
+
+- **Long ad.** `node $S/drive.mjs --run <id> --feature limits --case long`. The driver writes 10,001 made-up ASCII characters to the clipboard, pastes them into `Job ad` with Ctrl+V (Cmd+V on macOS), and checks that the box holds all 10,001. Then it chooses `Check`. Pass: the form's alert reads the length message and the route answers 400 `{"ok":false,"reason":"too_long"}`.
+- **Rate.** `node $S/drive.mjs --run <id> --feature limits --case rate`. The driver fills a short made-up ad and chooses `Check` 11 times, waiting each time for the response and for the button to be enabled again. Pass: submissions 1 to 10 show "Checking is not connected yet." with HTTP 200, and the 11th shows the rate message with HTTP 429.
+- **Both.** With no `--case`, the driver runs `long` and then `rate` on the same server. A pass there also proves that the refused long ad did not use up a check.
+- **Proof.** `.verify/<id>/limits[-<case>]-<timestamp>/`: `01-long-pasted.png`, `02-long-refused.png`, `NN-rate-01.png` to `NN-rate-11.png`, `responses.json`, `aria.txt`, `result.md`.
+
+## Gotchas
+
+- Next.js renders its own empty `role="alert"` route announcer. An unscoped `getByRole("alert")` fails in strict mode, so scope it to the form.
+- Submissions 1 to 10 show the same text. Wait for the `/api/check` response and for `Check` to be enabled before you read the message, or you read the previous one.
+- Without `x-forwarded-for`, every local request shares one visitor bucket, so any earlier request on the same server counts. Launch fresh.
+- If the clipboard paste puts nothing in the box, the driver falls back to `fill` and says so in the predicate detail. Treat that as a weaker proof of the paste path.
