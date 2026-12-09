@@ -15,7 +15,7 @@ All commands run from the repo root (main checkout or worktree). `$S` below is `
 node $S/launch.mjs [--mode start|dev] [--cwd <checkout>] [--run <id>] [--no-build]
 ```
 
-- `--mode start` (default) runs `next build` in the checkout, then `next start`. Use it for perf and for any box that names `next start`. `--mode dev` runs `next dev`, which is fine for quick checks of `limits` and `settings`.
+- `--mode start` (default) runs `next build` in the checkout, then `next start`. Use it for perf and for any box that names `next start`. `--mode dev` runs `next dev`, which is fine for quick checks of `limits` and `settings`. On Windows, launch dev mode from PowerShell. From Git Bash a dev server has exited seconds after ready.
 - `--cwd` is the checkout that serves the app: the main checkout or a git worktree. It defaults to the git top level of the current folder. The checkout needs `node_modules` (`npm ci` in a new worktree first).
 - It picks a free port on `127.0.0.1`, starts the server detached, and waits until `GET /` returns the page heading (up to 180 s). Ready means the page renders, not only that the port answers.
 - It writes `.verify/<run-id>/server.json` (pid, port, url, mode, cwd, worktree, commit, log path), `server.log`, and `build.log` for start mode. `.verify/latest` names the newest run, so later helpers default to it.

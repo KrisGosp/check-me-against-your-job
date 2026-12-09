@@ -4,7 +4,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { join, relative } from "node:path";
-import { git, isAlive, mainCheckout, parseArgs, stamp, targetCheckout, verifyRoot, writeJson } from "./lib.mjs";
+import { git, isAlive, listenerPid, mainCheckout, parseArgs, stamp, targetCheckout, verifyRoot, writeJson } from "./lib.mjs";
 
 const args = parseArgs();
 const mode = args.mode ?? "start";
@@ -80,6 +80,13 @@ while (Date.now() < deadline && isAlive(child.pid)) {
 		// not listening yet
 	}
 	await new Promise((wait) => setTimeout(wait, 500));
+}
+
+// A dev server started from Git Bash has been seen to exit right after ready. Fail loudly if it does.
+if (ready) {
+	await new Promise((wait) => setTimeout(wait, 5_000));
+	ready = isAlive(child.pid) && listenerPid(port) !== undefined;
+	if (!ready) console.error("Server exited within 5 s of ready. Launch dev mode from PowerShell, not Git Bash.");
 }
 
 writeJson(join(dir, "server.json"), { ...server, ready, readyAt: ready ? new Date().toISOString() : undefined });
