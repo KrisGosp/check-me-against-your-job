@@ -11,8 +11,8 @@ let kill;
 if (wasAlive) {
 	kill =
 		process.platform === "win32"
-			? spawnSync("taskkill", ["/T", "/F", "/PID", String(pid)], { encoding: "utf8" })
-			: spawnSync("kill", ["-TERM", `-${pid}`], { encoding: "utf8" });
+			? spawnSync("taskkill", ["/T", "/F", "/PID", String(pid)], { encoding: "utf8", windowsHide: true })
+			: spawnSync("kill", ["-TERM", `-${pid}`], { encoding: "utf8", windowsHide: true });
 }
 
 const deadline = Date.now() + 15_000;

@@ -28,6 +28,6 @@ Preconditions:
 
 - Next.js renders its own empty `role="alert"` route announcer. An unscoped `getByRole("alert")` fails in strict mode, so scope it to the form.
 - Submissions 1 to 10 show the same text. Wait for the `/api/check` response and for `Check` to be enabled before you read the message, or you read the previous one.
-- On Windows, launch dev mode from PowerShell. From Git Bash a dev server has exited seconds after ready. `launch.mjs` re-checks the pid and port 5 s after ready and fails if the server is gone.
+- A dev server launched from Git Bash once exited seconds after ready. That has not happened again, but `launch.mjs` still re-checks the pid and port 5 s after ready and fails if the server is gone. If it trips in dev mode, launch from PowerShell.
 - Without `x-forwarded-for`, every local request shares one visitor bucket, so any earlier request on the same server counts. Launch fresh.
 - If the clipboard paste puts nothing in the box, the driver falls back to `fill` and says so in the predicate detail. Treat that as a weaker proof of the paste path.

@@ -13,7 +13,7 @@ export function parseArgs(argv = process.argv.slice(2)) {
 	return args;
 }
 
-export const git = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
+export const git = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8", windowsHide: true }).trim();
 
 // The checkout the server runs from: --cwd, or the git top level of the shell's folder.
 export const targetCheckout = (cwd) => resolve(cwd ?? git(process.cwd(), "rev-parse", "--show-toplevel"));
@@ -53,7 +53,7 @@ export function isAlive(pid) {
 // PID listening on 127.0.0.1:<port>, or undefined.
 export function listenerPid(port) {
 	if (process.platform === "win32") {
-		const lines = execFileSync("netstat", ["-ano", "-p", "TCP"], { encoding: "utf8" }).split(/\r?\n/);
+		const lines = execFileSync("netstat", ["-ano", "-p", "TCP"], { encoding: "utf8", windowsHide: true }).split(/\r?\n/);
 		for (const line of lines) {
 			const [, local, , state, pid] = line.trim().split(/\s+/);
 			if (state === "LISTENING" && local?.endsWith(`:${port}`)) return Number(pid);
@@ -61,7 +61,7 @@ export function listenerPid(port) {
 		return undefined;
 	}
 	try {
-		const out = execFileSync("lsof", ["-nP", `-iTCP:${port}`, "-sTCP:LISTEN", "-t"], { encoding: "utf8" });
+		const out = execFileSync("lsof", ["-nP", `-iTCP:${port}`, "-sTCP:LISTEN", "-t"], { encoding: "utf8", windowsHide: true });
 		return Number(out.trim().split("\n")[0]) || undefined;
 	} catch {
 		return undefined;
@@ -79,9 +79,9 @@ export function processTree(root) {
 						"-Command",
 						"Get-CimInstance Win32_Process | ForEach-Object { \"$($_.ProcessId) $($_.ParentProcessId)\" }",
 					],
-					{ encoding: "utf8" },
+					{ encoding: "utf8", windowsHide: true },
 				)
-			: execFileSync("ps", ["-A", "-o", "pid=,ppid="], { encoding: "utf8" });
+			: execFileSync("ps", ["-A", "-o", "pid=,ppid="], { encoding: "utf8", windowsHide: true });
 	const children = new Map();
 	for (const line of pairs.split(/\r?\n/)) {
 		const [pid, ppid] = line.trim().split(/\s+/).map(Number);

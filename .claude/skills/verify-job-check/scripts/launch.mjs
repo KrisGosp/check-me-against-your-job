@@ -31,7 +31,7 @@ function freePort() {
 
 if (mode === "start" && !args["no-build"]) {
 	console.log(`Building in ${cwd} (log: .verify/${id}/build.log)`);
-	const build = spawnSync(process.execPath, [nextBin, "build"], { cwd, encoding: "utf8" });
+	const build = spawnSync(process.execPath, [nextBin, "build"], { cwd, encoding: "utf8", windowsHide: true });
 	writeFileSync(join(dir, "build.log"), build.stdout + build.stderr);
 	if (build.status !== 0) {
 		console.error((build.stdout + build.stderr).split("\n").slice(-30).join("\n"));
@@ -42,7 +42,11 @@ if (mode === "start" && !args["no-build"]) {
 const port = await freePort();
 const log = join(dir, "server.log");
 const out = openSync(log, "a");
-const child = spawn(process.execPath, [nextBin, mode, "-p", String(port), "-H", "127.0.0.1"], {
+// Detached so the server outlives launch, and elsewhere so cleanup can kill its process group.
+// On Windows serve.mjs gives Next a hidden console, so Next's own children open no windows.
+const nextArgs = [nextBin, mode, "-p", String(port), "-H", "127.0.0.1"];
+const serve = join(import.meta.dirname, "serve.mjs");
+const child = spawn(process.execPath, process.platform === "win32" ? [serve, ...nextArgs] : nextArgs, {
 	cwd,
 	detached: true,
 	stdio: ["ignore", out, out],
@@ -86,7 +90,10 @@ while (Date.now() < deadline && isAlive(child.pid)) {
 if (ready) {
 	await new Promise((wait) => setTimeout(wait, 5_000));
 	ready = isAlive(child.pid) && listenerPid(port) !== undefined;
-	if (!ready) console.error("Server exited within 5 s of ready. Launch dev mode from PowerShell, not Git Bash.");
+	if (!ready) {
+		const hint = mode === "dev" ? " Launch dev mode from PowerShell, not Git Bash." : "";
+		console.error(`Server exited within 5 s of ready.${hint}`);
+	}
 }
 
 writeJson(join(dir, "server.json"), { ...server, ready, readyAt: ready ? new Date().toISOString() : undefined });
