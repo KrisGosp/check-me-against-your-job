@@ -175,36 +175,36 @@ Pin these in PR1. The newest majors do not work together yet.
 This is the first runnable PR.
 
 **Depends on**
-- [ ] PR1
+- [x] PR1
 
 **Files**
-- [ ] `next.config.ts`, `src/app/**`, `src/ui/check-form.tsx`
-- [ ] `src/domain/limits.ts`, `src/domain/rate-limit.ts`, `src/server/check-ad.ts`, `src/server/handle-request.ts`
-- [ ] `.claude/skills/verify-job-check/**`, `package.json`, `.gitignore`
+- [x] `next.config.ts`, `src/app/**`, `src/ui/check-form.tsx`
+- [x] `src/domain/limits.ts`, `src/domain/rate-limit.ts`, `src/server/check-ad.ts`, `src/server/handle-request.ts`
+- [x] `.claude/skills/verify-job-check/**`, `package.json`, `.gitignore`
 
 **Change**
-- [ ] One page with a paste box and a "Check" button, posting to `/api/check`. The paste box has no `maxLength`, so a long ad is refused with a message and not silently cut.
-- [ ] The route refuses empty ads, ads over 10,000 characters, and the 11th check in an hour, each with its own English message.
-- [ ] An accepted ad returns "Checking is not connected yet." PR3 removes that state.
-- [ ] `next.config.ts` imports `scripts/load-env.mjs`. `npm run verify` gains `next build`.
-- [ ] Run `/pstack:create-verification-skill`. It writes `.claude/skills/verify-job-check/` with launch, doctor, drive, evidence, cleanup, and a feature map with `features/limits.md` and `features/settings.md`. It drives the page in a real browser. It starts a fresh server for each run, because the rate limit lives in server memory. It can launch from a worktree. Evidence goes to an ignored `.verify/` folder.
+- [x] One page with a paste box and a "Check" button, posting to `/api/check`. The paste box has no `maxLength`, so a long ad is refused with a message and not silently cut.
+- [x] The route refuses empty ads, ads over 10,000 characters, and the 11th check in an hour, each with its own English message.
+- [x] An accepted ad returns "Checking is not connected yet." PR3 removes that state.
+- [x] `next.config.ts` imports `scripts/load-env.mjs`. `npm run verify` gains `next build`.
+- [x] Run `/pstack:create-verification-skill`. It writes `.claude/skills/verify-job-check/` with launch, doctor, drive, evidence, cleanup, and a feature map with `features/limits.md` and `features/settings.md`. It drives the page in a real browser. It starts a fresh server for each run, because the rate limit lives in server memory. It can launch from a worktree. Evidence goes to an ignored `.verify/` folder.
 
 **Result you see**
-- [ ] `npm run dev` serves the page, and both refusals appear on it.
+- [x] `npm run dev` serves the page, and both refusals appear on it.
 
 **Unit**
-- [ ] 10,000 characters are accepted. 10,001 are refused and the stub matcher records no call.
-- [ ] The 11th request in an hour is refused. A request after the window passes. A second visitor is not affected. The clock is a parameter.
-- [ ] A refused long ad does not use up one of the 10.
+- [x] 10,000 characters are accepted. 10,001 are refused and the stub matcher records no call.
+- [x] The 11th request in an hour is refused. A request after the window passes. A second visitor is not affected. The clock is a parameter.
+- [x] A refused long ad does not use up one of the 10.
 
 **Live** (verify skill)
-- [ ] The new skill passes its own launch, doctor, one drive, and cleanup, and the evidence is still there after cleanup.
-- [ ] `limits`: paste 10,001 characters. Pass: the length message shows.
-- [ ] `limits`: submit a short ad 11 times. Pass: submissions 1 to 10 show "not connected", and the 11th shows the rate message.
-- [ ] `settings`: set a test variable only in the main checkout's `.env.local`, add a temporary log of it to the route, and launch from a worktree. Pass: the server log in `.verify/` shows the value. Remove the log line and the variable.
+- [x] The new skill passes its own launch, doctor, one drive, and cleanup, and the evidence is still there after cleanup.
+- [x] `limits`: paste 10,001 characters. Pass: the length message shows.
+- [x] `limits`: submit a short ad 11 times. Pass: submissions 1 to 10 show "not connected", and the 11th shows the rate message.
+- [x] `settings`: set a test variable only in the main checkout's `.env.local`, add a temporary log of it to the route, and launch from a worktree. Pass: the server log in `.verify/` shows the value. Remove the log line and the variable.
 
 **Perf**
-- [ ] Metric: response time of a refused long ad on `next start`. Probe: 20 requests, 95th percentile. Baseline: none, no route exists. Fails above 500 ms.
+- [x] Metric: response time of a refused long ad on `next start`. Probe: 20 requests, 95th percentile. Baseline: none, no route exists. Fails above 500 ms.
 
 ## PR3: a pasted ad gets checked results
 
