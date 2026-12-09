@@ -9,7 +9,7 @@ Estimates are the manager's own, with 20-30% buffer.
 | PR | Goal | Estimate (with buffer) | Actual | Verdict |
 |----|------|------------------------|--------|---------|
 | PR1 | Foundation: folders, lint boundaries, tests, `npm run verify` | 2 h | about 0.7 h, fix round included (commit times) | VERIFIED (after fix round 1) |
-| PR2 | Page, route, input limits, verify skill | 3 h | | |
+| PR2 | Page, route, input limits, verify skill | 3 h | not measured (3 fix rounds) | VERIFIED (after fix round 3) |
 | PR3 | A pasted ad gets checked results | 3.5 h | | |
 | PR4 | The 10 ads pass (includes correcting the expected files) | 5 h | | |
 | PR5 | Result layout, Bulgarian, friendly lines, sample | 2.5 h | | |
@@ -50,11 +50,20 @@ Found but not fixed. Revisit after the MVP.
 | PR1 review | `check-repo` misses `/var/home/`, UNC `Users` shares and `/root/` | MINOR | log only |
 | PR1 review | A name like `a.test.helper.ts` escapes both the lint and `check-repo` | MINOR | revisit after the MVP |
 | PR1 review | Lint misses `process["getBuiltinModule"]()` and `require.resolve()` | MINOR | log only |
-| PR1 review | `.next/` is not ignored, so `verify` will fail once PR2 adds `next build` | MINOR | add to the PR2 hand-out |
+| PR1 review | `.next/` is not ignored, so `verify` will fail once PR2 adds `next build` | MINOR | resolved in PR2 (`.next/` ignored) |
 | PR1 review | `load-env` finds no `.env.local` with a bare repo or separate git dir | MINOR | log only |
 | PR1 review 2 | Report has stale text (old commit, "commit this report", a plan difference already settled) | MINOR | log only |
 | PR1 review 2 | The drafted PR body leaves out the `docs/` changes and the logged lint gaps | MINOR | log only |
 | PR1 review 2 | `check-repo` matches `/Users/` case-sensitively | MINOR | log only |
+| PR2 review | Dev mode launched from Git Bash exits after ready (skill `launch.mjs`) | MINOR | in fix round 1: fix or document |
+| PR2 review | `hits` map in `rate-limit.ts` never drops a visitor | MINOR | log only |
+| PR2 review | `npm run verify` takes about 53 s, PR1 limit is 60 s | MINOR | watch in PR3; raise the limit if it breaks |
+| PR2 review 2 | Report perf and Live 1-3 blocks are condensed, the trees line is hedged, launch guard message prints in start mode | MINOR | in fix round 2 |
+| PR2 review 3 | Report: `detached: true` still set on Windows (relay `serve.mjs` is the fix; report says "inferred"), Live 1 block is stale and mislabelled, Live 4 not rerun, `verify` evidence thin, `$` prompts | MINOR | in fix round 3 |
+| PR2 review 3 | `npm run verify` took 50.6 s against PR1's 60 s limit | MINOR | watch in PR3; raise the limit if it breaks |
+| PR2 review 4 | Report line 32 says head is `50a18ec` (now 8a9bac6); line 440 verbose-reporter claim has no saved output | MINOR | log only |
+| PR2 review 4 | `npm run verify` medians 60.7 s (reviewer) and 71.9 s (report) against PR1's 60 s limit | MINOR | PR3 hand-out: rerun 3 times on an idle machine; raise the limit if it breaks |
+| PR2 review | Rate limiter is in-process memory; `x-forwarded-for` can be forged locally | MINOR | log only (known, in report) |
 
 ## For the plan review
 
@@ -93,3 +102,7 @@ One line per event: plan approved, verdict for a PR, fix round opened, cut.
 - 2026-12-08: plan approved with two conditions (see "Approval conditions"). The two blocking findings are handled by those conditions, not by a plan change.
 - 2026-12-08: PR1 INCONCLUSIVE (all boxes passed on rerun, report lacks the output). Fix round 1 opened.
 - 2026-12-08: PR1 VERIFIED (fresh reviewer reran every box, all passed, no blocking findings).
+- 2026-12-09: PR2 INCONCLUSIVE (fresh reviewer reran every box, all passed; report lacks evidence for the dev-page box and the unit boxes). Fix round 1 opened (docs/fixes/PR2-1.md).
+- 2026-12-09: PR2 NOT VERIFIED after fix round 1. Reviewer reran every box and all passed, and the round-1 evidence is in. Blocking: the stray-window item was not delivered (`windowsHide` missing in `lib.mjs`, `cleanup.mjs`, `launch.mjs`; real cause is `detached: true` in `launch.mjs`). Fix round 2 opened (docs/fixes/PR2-2.md).
+- 2026-12-09: PR2 INCONCLUSIVE after fix round 2. Fresh reviewer reran every box and all passed; the stray-window fix works (watcher saw no console window on the current code, and both on the old launch.mjs). One blocking item: the Live 2 and 3 block in the report has no commands. Fix round 3 opened (docs/fixes/PR2-3.md), evidence only.
+- 2026-12-09: PR2 VERIFIED after fix round 3. Fresh reviewer reran every box (Live 1-4, perf, dev page, unit, verify), all passed, all round-3 items delivered, no blocking findings.
