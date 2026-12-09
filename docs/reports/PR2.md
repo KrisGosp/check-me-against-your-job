@@ -4,7 +4,7 @@ Goal. A runnable page and route that refuses bad input, plus a verify skill for 
 
 PR2 is on branch `pr2/page`, cut from `origin/main` (which has PR1 merged as PR #1). Nothing is pushed and no PR is open. All PR2 boxes in `docs/PLAN.md` are ticked, including the PR1 dependency.
 
-This is the fix round 1 version. It adds the missing evidence for "Result you see" and the unit boxes, real output for Live 4, file paths under "Logged, not fixed", and one small skill fix.
+This is the fix round 2 version. Round 2 does one thing: it stops the verify skill from opening stray console windows on Windows. No page, route or domain code changed. Round 1 added the evidence for "Result you see", the unit boxes and Live 4.
 
 ## What you get
 
@@ -12,7 +12,7 @@ This is the fix round 1 version. It adds the missing evidence for "Result you se
 - `POST /api/check` refuses an empty ad (400), an ad over 10,000 characters (400), and the 11th check in an hour (429). Each has its own English message. An accepted ad gets "Checking is not connected yet."
 - The limit counts Unicode code points. Exactly 10,000 is accepted. A refused ad does not use up a check. The visitor is the first `x-forwarded-for` address, and requests without it share one bucket.
 - `.claude/skills/verify-job-check/` has launch, doctor, drive, cleanup, and perf helpers, plus `features/limits` and `features/settings`. It drives an installed Chrome or Edge through `playwright-core` and starts a fresh server for each run, from a checkout or a worktree. Evidence goes to the ignored `.verify/` in the main checkout.
-- `launch.mjs` now re-checks the server 5 s after ready and fails if it is gone. The skill says to launch dev mode from PowerShell on Windows.
+- `launch.mjs` re-checks the server 5 s after ready and fails if it is gone. On Windows it starts the server through a small relay, `serve.mjs`, and every process call in the scripts passes `windowsHide`. Launching the skill no longer opens a Terminal tab (see "Stray windows").
 - `npm run verify` now also runs `next build`.
 - `.gitignore` gains `.next/`, `.verify/`, and `next-env.d.ts`. `react` and `react-dom` are pinned at 19.3.1.
 
@@ -29,7 +29,79 @@ This is the fix round 1 version. It adds the missing evidence for "Result you se
 
 Each block shows the command, its output, and the exit code. `<repo>` and `<worktree>` replace local folder paths. `$S` is `.claude/skills/verify-job-check/scripts`. All commands ran from PowerShell in `<repo>` unless the block says otherwise.
 
-The PR2 code is at commit `67d132d`. The next commit, `876d503`, changes only `docs/PLAN.md` and `docs/reports/PR2.md`, so the tree is identical for PR2 files. The fix commit `5c12d5d` changes only three skill files (`launch.mjs`, `SKILL.md`, `features/limits.md`). "Result you see" and Unit ran at `876d503`. Live 4 and the final `npm run verify` ran at `5c12d5d`. The commit `176231f` named in the previous report is not on the branch. It was `67d132d` before a trailer rewrite, so its tree is the same (inferred from the previous round, not rechecked). The previous-round blocks below still print `176231f` for that reason.
+The PR2 code is at commit `67d132d`. The commit `176231f` named in the first report is not on the branch. Its tree is the same as `67d132d` (measured):
+
+```text
+PS <repo>> git rev-parse '176231f^{tree}' '67d132d^{tree}'
+60a2752438ba3264e94c033c7e561c5648c01c01
+60a2752438ba3264e94c033c7e561c5648c01c01
+```
+
+The commit `876d503` changes only `docs/PLAN.md` and `docs/reports/PR2.md`. The fix commits `5c12d5d` (round 1) and `a430556` (round 2) change only skill files. The Unit and "Result you see" blocks ran at `876d503` and `5c12d5d` (round 1). The Stray windows, Live 2 and 3, Perf and `npm run verify` blocks ran in round 2 on the same files as `a430556` (before its message was reworded). Live 4 ran at `5c12d5d`, before the skill scripts changed. I did not rerun it in round 2, although `launch.mjs` changed after it.
+
+### Stray windows (measured, round 2)
+
+Round 1 asked for `windowsHide` on every process call. Round 2 adds it to `lib.mjs` (git, netstat, lsof, powershell, ps), `cleanup.mjs` (taskkill, kill) and the `launch.mjs` build. A grep found no process calls in `doctor.mjs`, `drive.mjs` or `perf-long-ad.mjs`.
+
+The main cause was the server spawn. `launch.mjs` started Next with `detached: true`. On Windows a detached child has no console, so each child Next starts opens a new one, and Windows Terminal shows it as a tab.
+
+**The suggested fix does not work.** I dropped `detached` and kept `windowsHide: true`. Launch passed its 5 s recheck, and doctor then failed with "recorded process is alive pid 24780". The server log ended cleanly with no error. Node kills a non-detached child when the parent exits (inferred from this result, not from the Node source). So `launch.mjs` still starts its child detached. On Windows that child is `serve.mjs` (10 lines). It starts Next with `windowsHide: true` and piped stdio, so Next and its children share one hidden console, and it copies the output to the log. Elsewhere Next still runs detached directly.
+
+Check. A watcher polled every 200 ms and logged each new `OpenConsole`, `conhost` or `WindowsTerminal` process, and any new process with a visible window. The script is the session scratchpad file `watch-consoles.ps1` (not in the repo). It ran in the background during one pass of launch, doctor, `drive --feature limits --case long` and cleanup in `start` mode, then the same four steps in `dev` mode, all from PowerShell:
+
+```text
+PS <repo>> powershell -NoProfile -ExecutionPolicy Bypass -File <scratchpad>\watch-consoles.ps1 -Log <scratchpad>\watch-before.log -StopFile <scratchpad>\stop-before
+```
+
+Before (code at `7d4422f`, runs `pr2-fix2-before-start` and `pr2-fix2-before-dev`, all PASS). Two `OpenConsole` processes, one per server start (15:16:21 and 15:16:39):
+
+```text
+start 2026-12-09T15:16:06 baseline=30 pids
+NEW 15:16:11.042 pid=35336 name=conhost window=0 parent=34560(cmd)
+NEW 15:16:12.957 pid=5052 name=conhost window=0 parent=()
+NEW 15:16:13.199 pid=32608 name=conhost window=0 parent=()
+NEW 15:16:21.616 pid=25348 name=conhost window=0 parent=()
+NEW 15:16:21.863 pid=10676 name=OpenConsole window=0 parent=()
+NEW 15:16:23.332 pid=11276 name=conhost window=0 parent=()
+NEW 15:16:23.569 pid=14072 name=conhost window=0 parent=()
+NEW 15:16:28.492 pid=30916 name=conhost window=0 parent=()
+NEW 15:16:28.731 pid=33976 name=conhost window=0 parent=()
+NEW 15:16:33.770 pid=20152 name=conhost window=0 parent=()
+NEW 15:16:34.024 pid=34648 name=conhost window=0 parent=()
+NEW 15:16:39.116 pid=35248 name=conhost window=0 parent=10064(node)
+NEW 15:16:39.377 pid=34352 name=OpenConsole window=0 parent=1628(svchost)
+NEW 15:16:57.095 pid=28912 name=conhost window=0 parent=()
+NEW 15:16:57.336 pid=31416 name=conhost window=0 parent=()
+NEW 15:16:57.820 pid=33308 name=conhost window=0 parent=34824(powershell)
+NEW 15:16:59.039 pid=34540 name=conhost window=0 parent=31760(cmd)
+stop polls=199
+```
+
+After (committed code, runs `pr2-fix2-after2-start` and `pr2-fix2-after2-dev`, all PASS). No `OpenConsole` and nothing with a visible window:
+
+```text
+start 2026-12-09T15:19:36 baseline=31 pids
+NEW 15:19:39.686 pid=35016 name=conhost window=0 parent=30940(node)
+NEW 15:19:41.100 pid=10736 name=conhost window=0 parent=()
+NEW 15:19:48.947 pid=10712 name=conhost window=0 parent=()
+NEW 15:19:49.522 pid=29416 name=conhost window=0 parent=35508(node)
+NEW 15:19:56.995 pid=29852 name=conhost window=0 parent=33488(powershell)
+NEW 15:20:06.756 pid=34712 name=conhost window=0 parent=()
+NEW 15:20:08.294 pid=34164 name=conhost window=0 parent=()
+NEW 15:20:08.824 pid=21392 name=conhost window=0 parent=30732(node)
+NEW 15:20:11.809 pid=35164 name=conhost window=0 parent=()
+NEW 15:20:18.826 pid=14988 name=conhost window=0 parent=()
+NEW 15:20:19.646 pid=6436 name=conhost window=0 parent=32488(powershell)
+NEW 15:20:31.631 pid=4276 name=conhost window=0 parent=()
+NEW 15:20:32.176 pid=34464 name=conhost window=0 parent=()
+NEW 15:20:33.649 pid=26792 name=conhost window=0 parent=31032(powershell)
+NEW 15:20:34.772 pid=34616 name=conhost window=0 parent=296(cmd)
+stop polls=193
+```
+
+Every `conhost` in both runs has `window=0`. The remaining `conhost` lines appear in both runs in similar numbers. I infer they belong to the harness's own shells and to the hidden console of `serve.mjs`. That the `OpenConsole` under `svchost` is the Terminal tab is also inferred. I did not look at the Terminal UI.
+
+**Dev mode from Git Bash** (Bash tool, 3 tries, 10 s wait, after the fix). The server stayed alive in 3 of 3, and doctor and `drive --feature limits --case long` passed each time (`.verify/pr2-fix2-gb-dev-1` to `-3`). The old `launch.mjs` from `7d4422f` also stayed alive in one Git Bash run (`pr2-fix2-gb-dev-old`). So the early exit from the previous report did not happen today with either version, and this fix cannot be credited with removing it. I took "launch dev mode from PowerShell" out of `SKILL.md`. `features/limits.md` now says the exit was seen once, the guard stays, and PowerShell is the fallback if the guard trips in dev mode.
 
 ### Unit (measured, this round)
 
@@ -93,9 +165,9 @@ Screenshots in `.verify/pr2-fix1-dev/limits-20261209-114509/`:
 
 I opened `02-long-refused.png` and `13-rate-11.png`. Each shows its message on the page.
 
-### Live 1: launch, doctor, one drive, cleanup, evidence kept (previous round)
+### Live 1: launch, doctor, one drive, cleanup, evidence kept (round 1, `next start`, condensed)
 
-This block is from the previous round, on `next start` at the same PR2 code. The "Result you see" block above repeats the same four steps on `next dev` in this round.
+This block is condensed (`...` marks cut lines). The raw output is in `.verify/pr2-L1`. The "Result you see" block repeats the same four steps on `next dev`.
 
 ```text
 $ node $S/launch.mjs --mode start --run pr2-L1
@@ -121,30 +193,30 @@ limits-long-20261209-095618: 01-long-pasted.png 02-long-refused.png aria.txt res
 exit 0
 ```
 
-### Live 2: `limits`, 10,001 characters (previous round)
+### Live 2 and 3: `limits`, 10,001 characters then 11 submissions (round 2, raw)
+
+One fresh `next start` server, run `pr2-fix2-L1`, `drive.mjs --feature limits` with no `--case` (long, then rate). Raw output, nothing cut. Evidence in `.verify/pr2-fix2-L1/limits-20261209-132348/`.
 
 ```text
-$ node $S/drive.mjs --run pr2-L2 --feature limits --case long
 PASS  long: the box keeps all 10,001 pasted characters  10001 characters via clipboard paste
 PASS  long: the length message shows  "This ad is too long. Paste at most 10,000 characters."
 PASS  long: the route answers 400  HTTP 400
-limits-long on http://127.0.0.1:54102 (start, run pr2-L2): PASS
-exit 0
+PASS  rate: submission 1 shows "Checking is not connected yet."  "Checking is not connected yet." HTTP 200
+PASS  rate: submission 2 shows "Checking is not connected yet."  "Checking is not connected yet." HTTP 200
+PASS  rate: submission 3 shows "Checking is not connected yet."  "Checking is not connected yet." HTTP 200
+PASS  rate: submission 4 shows "Checking is not connected yet."  "Checking is not connected yet." HTTP 200
+PASS  rate: submission 5 shows "Checking is not connected yet."  "Checking is not connected yet." HTTP 200
+PASS  rate: submission 6 shows "Checking is not connected yet."  "Checking is not connected yet." HTTP 200
+PASS  rate: submission 7 shows "Checking is not connected yet."  "Checking is not connected yet." HTTP 200
+PASS  rate: submission 8 shows "Checking is not connected yet."  "Checking is not connected yet." HTTP 200
+PASS  rate: submission 9 shows "Checking is not connected yet."  "Checking is not connected yet." HTTP 200
+PASS  rate: submission 10 shows "Checking is not connected yet."  "Checking is not connected yet." HTTP 200
+PASS  rate: submission 11 shows "You have used all 10 checks for this hour. Try again later."  "You have used all 10 checks for this hour. Try again later." HTTP 429
+limits on http://127.0.0.1:55852 (start, run pr2-fix2-L1): PASS
+drive exit=0
 ```
 
-The paste is a real Ctrl+V. The screenshot shows the message under the full box.
-
-### Live 3: `limits`, 11 submissions (previous round)
-
-```text
-$ node $S/drive.mjs --run pr2-L3 --feature limits --case rate
-PASS  rate: submission 1 shows "Checking is not connected yet."  HTTP 200
-... (submissions 2 to 9 identical)
-PASS  rate: submission 10 shows "Checking is not connected yet."  HTTP 200
-PASS  rate: submission 11 shows "You have used all 10 checks for this hour. Try again later."  HTTP 429
-limits-rate on http://127.0.0.1:65097 (start, run pr2-L3): PASS
-exit 0
-```
+The paste is a real Ctrl+V. I did not reopen the screenshots in round 2.
 
 ### Live 4: `settings`, from a worktree (measured, this round)
 
@@ -219,45 +291,56 @@ PS <repo>> git worktree list
 
 `--force` is needed because the worktree holds `node_modules` and `.next/`, which git does not track. `docs/MANAGER.md` is the operator's uncommitted file and was already modified before this run. A plain `git diff --exit-code` is 1 only because of it.
 
-### Perf: refused long ad on `next start` (previous round)
+### Perf: refused long ad on `next start` (measured, round 2, raw)
 
-Metric: response time of a 10,001-character ad. Probe: 20 requests, 95th percentile. Baseline: none, no route existed. Limit: 500 ms.
-
-```text
-$ node $S/perf-long-ad.mjs --run pr2-P1 --n 20 --limit-ms 500
-# 1 221.7 ms  # 2 24.6  # 3 13.0  # 4 8.8   # 5 23.2  # 6 13.6  # 7 15.4  # 8 15.8  # 9 8.2  #10 23.3
-#11 14.4      #12 15.3  #13 14.8  #14 16.0  #15 17.5  #16 13.7  #17 14.1  #18 15.9  #19 15.3 #20 16.2
-n=20 min=8.2 median=15.3 p95=24.6 max=221.7 ms (limit 500 ms)
-PASS  every response is the too_long refusal  400
-PASS  p95 at or under 500 ms  p95 24.6 ms over 20 requests
-exit 0
-```
-
-p95 is nearest-rank, the 19th of 20. It leaves out request 1 (route cold start, 221.7 ms). The max is also under the limit. This is loopback timing with no warm-up. The route code is unchanged since, so I did not rerun it.
-
-### `npm run verify` on the final tree (measured, this round)
+Metric: response time of a 10,001-character ad. Probe: 20 requests, 95th percentile. Baseline: none, no route existed. Limit: 500 ms. Run `pr2-fix2-P1`, evidence in `.verify/pr2-fix2-P1`.
 
 ```text
-PS <repo>> $sw=[Diagnostics.Stopwatch]::StartNew(); npm run verify; $sw.Stop(); $sw.Elapsed.TotalSeconds
-> tsc --noEmit && eslint . && npm test && next build && node scripts/check-repo.mjs
- Test Files  4 passed (4)
-      Tests  95 passed (95)
-   Duration  26.20s (tests 98%, import 2%)
-Route (app)
-┌ ○ /
-├ ○ /_not-found
-└ ƒ /api/check
-check-repo: 28 files clean
-exit 0
-51.5
+$ node $S/perf-long-ad.mjs --run pr2-fix2-P1 --n 20 --limit-ms 500
+# 1  219.0 ms  400  {"ok":false,"reason":"too_long"}
+# 2  14.3 ms  400  {"ok":false,"reason":"too_long"}
+# 3  14.8 ms  400  {"ok":false,"reason":"too_long"}
+# 4  13.3 ms  400  {"ok":false,"reason":"too_long"}
+# 5  16.4 ms  400  {"ok":false,"reason":"too_long"}
+# 6  14.4 ms  400  {"ok":false,"reason":"too_long"}
+# 7  16.5 ms  400  {"ok":false,"reason":"too_long"}
+# 8  15.0 ms  400  {"ok":false,"reason":"too_long"}
+# 9  13.8 ms  400  {"ok":false,"reason":"too_long"}
+#10  17.4 ms  400  {"ok":false,"reason":"too_long"}
+#11  13.9 ms  400  {"ok":false,"reason":"too_long"}
+#12  14.4 ms  400  {"ok":false,"reason":"too_long"}
+#13  17.4 ms  400  {"ok":false,"reason":"too_long"}
+#14  14.6 ms  400  {"ok":false,"reason":"too_long"}
+#15  15.9 ms  400  {"ok":false,"reason":"too_long"}
+#16  15.4 ms  400  {"ok":false,"reason":"too_long"}
+#17  14.5 ms  400  {"ok":false,"reason":"too_long"}
+#18  15.2 ms  400  {"ok":false,"reason":"too_long"}
+#19  15.1 ms  400  {"ok":false,"reason":"too_long"}
+#20  15.5 ms  400  {"ok":false,"reason":"too_long"}
+n=20 min=13.3 median=15 p95=17.4 max=219 ms (limit 500 ms)
+PASS  ad is 10,001 characters  10001
+PASS  every response is the too_long refusal  400 {"ok":false,"reason":"too_long"}
+PASS  p95 at or under 500 ms  p95 17.4 ms over 20 requests
+perf-long-ad on http://127.0.0.1:60824 (start, run pr2-fix2-P1): PASS
+perf exit=0
 ```
 
-Measured. `npm run verify` took 51.5 s on the final tree and 49.6 s on the run before the fix commit. The reviewer measured about 53 s. PR1's limit is 60 s, so the margin is under 10 s. Vitest alone takes about 26 s of it. PR3 adds code and tests, so this limit may break there.
+p95 is nearest-rank, the 19th of 20. Request 1 includes the route's cold start (219 ms). The max is also under the limit. This is loopback timing with no warm-up.
+
+### `npm run verify` (measured, round 2)
+
+```text
+PS <repo>> npm run verify
+exit 0
+check-repo: 29 files clean
+```
+
+It took 46.2 s, run on the same files that were then committed as `a430556`. I did not keep the full test and route output. The round 1 run (51.5 s) showed 95 tests passing and the `/`, `/_not-found` and `/api/check` routes. PR1's limit is 60 s. The margin is under 15 s, and PR3 adds code and tests, so this limit may break there.
 
 ## Notes
 
 - The page reads its message from the alert inside the form. Next.js renders its own empty `role="alert"`, so a global selector reads the wrong one. This is written into `features/limits.md`.
-- `try1`, `try2`, and `try3-dev` in `.verify/` are development runs of the skill. `try1` failed on that duplicate alert before the driver was fixed. `pr2-fix1-bash`, `pr2-fix1-bash2`, and `pr2-fix1-guard` are this round's Git Bash and guard checks.
+- `try1`, `try2`, and `try3-dev` in `.verify/` are development runs of the skill. `try1` failed on that duplicate alert before the driver was fixed. `pr2-fix1-*` are round 1 checks. `pr2-fix2-*` are round 2: before and after the windows fix, the Git Bash tries, `pr2-fix2-L1` and `pr2-fix2-P1`.
 - The commit trailers on the earlier commits were rewritten to the Sonnet 5.5 line before the previous report. The branch is local only, so no shared history changed.
 
 ## Logged, not fixed
@@ -266,7 +349,8 @@ Measured. `npm run verify` took 51.5 s on the final tree and 49.6 s on the run b
 - The `hits` map in `src/domain/rate-limit.ts` never drops a visitor. Old timestamps are filtered out, but an empty list stays in the map, so memory grows with the number of distinct visitors until restart.
 - A client can set its own `x-forwarded-for` on a local server to get a new bucket. The header is read in `src/app/api/check/route.ts`.
 - Dev-server module reload keeping the limiter is inferred from a 429 after a reload (`src/app/api/check/route.ts`). The dev log did not show the module run again.
-- Skill defect. The reviewer saw a dev server launched from Git Bash exit seconds after ready, 2 of 2 (`.claude/skills/verify-job-check/scripts/launch.mjs`). I did not reproduce it in 3 tries with the Bash tool. Launch and doctor in one call, launch and doctor in separate calls, and a `long` drive all passed (`.verify/pr2-fix1-bash`, `.verify/pr2-fix1-bash2`). The cause is unknown. Guess: it depends on how the calling shell ends its process group. Fixed in part in `5c12d5d`. `launch.mjs` now waits 5 s after ready, re-checks the pid and that the port has a listener, and fails with "Launch dev mode from PowerShell, not Git Bash." `SKILL.md` and `features/limits.md` say to launch dev mode from PowerShell on Windows. A guarded dev launch from PowerShell passed launch, doctor, and cleanup (`.verify/pr2-fix1-guard`). The failure path is not tested, because I could not make the server die. A server that dies after launch returns is still only caught by `doctor.mjs`.
+- Skill defect, open. In round 1 the reviewer saw a dev server launched from Git Bash exit seconds after ready, 2 of 2 (`.claude/skills/verify-job-check/scripts/launch.mjs`). In round 2 it stayed alive in 4 of 4 Git Bash runs (3 with the new code, 1 with the old). The cause is unknown and I cannot reproduce it. Guess: it depends on how the calling shell ends its process group. The 5 s post-ready guard stays and prints a PowerShell hint in dev mode only. A server that dies after launch returns is still only caught by `doctor.mjs`.
+- `serve.mjs` is a Windows-only relay (`.claude/skills/verify-job-check/scripts/serve.mjs`). If Next stops tolerating piped stdio, `launch.mjs` would hang at ready on Windows. Cleanup showed `pidAlive: false` and no listener in every round 2 run.
 
 ## Not done
 
