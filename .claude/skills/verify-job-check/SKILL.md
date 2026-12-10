@@ -49,7 +49,7 @@ Features today, with the launch mode each uses:
 |---------|---------|-------------|
 | `limits` | `drive.mjs --feature limits [--case long\|rate]` | start (dev acceptable) |
 | `settings` | `drive.mjs --feature settings --expect NAME=value` | start from a worktree (dev acceptable) |
-| `results` | `drive.mjs --feature results` (5 real AI checks) | start |
+| `results` | `drive.mjs --feature results` (5 real AI checks), or `--ad-file <path> --source <skill list>` (1) | start |
 | build trace | `build-trace.mjs [--cwd <checkout>]` after `npm run build` | no server |
 | perf | `perf-long-ad.mjs [--n 20] [--limit-ms 500]` | start only |
 
@@ -57,7 +57,7 @@ Features today, with the launch mode each uses:
 
 Each drive writes `.verify/<run-id>/<feature>[-<case>]-<timestamp>/` with numbered screenshots of each action and its result, `aria.txt` (ARIA snapshot of the final page), `responses.json` (status and body of each `/api/` response), and `result.json` plus `result.md` with PASS or FAIL per predicate. The run folder keeps `server.json`, `server.log`, `build.log`, `doctor/`, and `cleanup.json`. `.verify/` is gitignored.
 
-Proof standards: drive the real page as a user does (paste, click), not the route alone, unless the box is a perf probe. Capture the action and the resulting state. Pair what the page shows with the route's status and body. Use made-up ad text only, never a real ad or ad name. The `results` feature is the one exception: it reads the PR3 live ads from `docs/PLAN.md` at run time and prints only skill names and counts.
+Proof standards: drive the real page as a user does (paste, click), not the route alone, unless the box is a perf probe. Capture the action and the resulting state. Pair what the page shows with the route's status and body. Use made-up ad text only, never a real ad or ad name. The `results` feature is the one exception: it reads the PR3 live ads from `docs/PLAN.md` at run time, or one real ad from `--ad-file` outside the repo, and prints only skill names and counts.
 
 ## Cleanup
 

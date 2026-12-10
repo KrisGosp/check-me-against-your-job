@@ -1,5 +1,8 @@
 // results: the five PR3 live ads, pasted into the page, checked by the real AI.
 // The ads come from docs/PLAN.md at run time. Details name skills and counts only, never ad text or terms.
+// With --ad-file <path> --source <skill list>, it checks that one ad instead (one AI call).
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { liveAds } from "../../../../scripts/live-ads.mjs";
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -127,7 +130,70 @@ async function language(ctx, n, ad, expected) {
 	ctx.check(`ad ${n}: two results, so no non-tech term`, results.length === 2, `${results.length} results (${statuses(results)})`);
 }
 
+// The skill list: "name<TAB>level" is a skill, a line with no level is a category heading.
+function parseSource(text) {
+	const skills = new Map();
+	let category;
+	for (const line of text.split(/\r?\n/)) {
+		const [name, level = ""] = line.split("\t").map((field) => field.trim());
+		if (!name) continue;
+		if (level === "") category = name;
+		else skills.set(name, { level: Number(level), category });
+	}
+	return skills;
+}
+
+// Error text names the flag and the error code, never the path.
+function readFlag(args, flag) {
+	if (typeof args[flag] !== "string") throw new Error(`--${flag} <path> is required with --ad-file`);
+	try {
+		return readFileSync(args[flag], "utf8");
+	} catch (error) {
+		throw new Error(`--${flag} could not be read (${error.code ?? error.name})`);
+	}
+}
+
+async function fileAd(ctx) {
+	const { check, args } = ctx;
+	const ad = readFlag(args, "ad-file");
+	const skills = parseSource(readFlag(args, "source"));
+	if (skills.size === 0) throw new Error("--source has no skills");
+	let results;
+	try {
+		({ results } = await submit(ctx, "file", ad));
+	} catch (error) {
+		// A Playwright message can quote the ad, so its text stays in the ignored run folder.
+		writeFileSync(join(ctx.dir, "error.txt"), String(error?.stack ?? error));
+		throw new Error(`${error?.name ?? "Error"} while checking the file ad; full text in error.txt`);
+	}
+	const yes = results.filter((r) => r.status === "yes");
+	const missing = results.filter((r) => r.status === "missing");
+	const lines = yes.flatMap((r) => r.lines);
+	const onList = (line) => {
+		const skill = skills.get(line.name);
+		return skill !== undefined && skill.level === line.level && skill.category === line.category;
+	};
+	const matched = lines.filter(onList);
+	check(
+		"ad file: at least one result",
+		results.length > 0,
+		`${yes.length} Yes, ${missing.length} Not on my list, ${inAd(ad, results)} of ${results.length} terms are exact text of the ad`,
+	);
+	// Print only names found in the skill list: an unmatched name could be ad text.
+	check(
+		"ad file: every Yes has a line, and every line is in the skill list by name, level and category",
+		yes.every((r) => r.lines.length > 0) && matched.length === lines.length,
+		`${yes.filter((r) => r.lines.length === 0).length} Yes without a line, ${matched.length} of ${lines.length} lines on the list: ${[...new Set(matched.map((l) => l.name))].join(", ")}`,
+	);
+	check(
+		"ad file: every Yes line shows its skill name",
+		lines.every((line) => line.text.includes(line.name)),
+		`${lines.filter((line) => line.text.includes(line.name)).length} of ${lines.length} lines`,
+	);
+}
+
 export default async function results(ctx) {
+	if (ctx.args["ad-file"] !== undefined) return fileAd(ctx);
 	const [matchAd, missingAd, injectionAd, bgAd, deAd] = liveAds();
 	await first(ctx, matchAd);
 	await allMissing(ctx, 2, missingAd, { holdMs: 1500 });
