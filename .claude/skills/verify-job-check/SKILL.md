@@ -1,11 +1,11 @@
 ---
 name: verify-job-check
-description: Drive the "Check me against your job ad" Next.js page and its POST /api/check route in a real browser (installed Chrome or Edge through playwright-core) on a fresh local server, and capture evidence in .verify/. Use for every live or perf box in docs/PLAN.md from PR2 on, or whenever you need proof that the page, the route, the input limits, or settings loading work.
+description: Drive the "Check me against your job ad" Next.js page and its POST /api/check route in a real browser (installed Chrome or Edge through playwright-core) on a fresh local server, and capture evidence in .verify/. Use for every live or perf box in docs/PLAN.md from PR2 on, or whenever you need proof that the page, the route, the input limits, the checked results, the build trace, or settings loading work.
 ---
 
 # Verify job-check
 
-The app is one page with a paste box (`Job ad`), a `Check` button, and a message line (`role="alert"` inside the form). The button posts `{ ad }` to `/api/check`. The route refuses an empty ad, an ad over 10,000 characters, and the 11th check per visitor per hour. The rate limit lives in server memory, so every run starts its own fresh server. Never drive a server this skill did not start.
+The app is one page with a paste box (`Job ad`), a `Check` button, and a message line (`role="alert"` inside the form). The button posts `{ ad }` to `/api/check`. The route refuses an empty ad, an ad over 10,000 characters, and the 11th check per visitor per hour. An accepted ad is checked by the real AI (`ANTHROPIC_API_KEY` from the main checkout's `.env.local`), and the results appear below the form in a block with `data-results` and `lang`. The rate limit lives in server memory, so every run starts its own fresh server. Never drive a server this skill did not start.
 
 All commands run from the repo root (main checkout or worktree). `$S` below is `.claude/skills/verify-job-check/scripts`. Every helper prints what it did and exits non-zero on failure.
 
@@ -41,7 +41,7 @@ node $S/drive.mjs --feature <name> [--run <id>] [--case <case>] [--headed] [--ch
 
 `drive.mjs` is generic. It opens an installed Chrome (falls back to Edge, no browser download), grants clipboard access, opens the page, records every `/api/` response, and calls the default export of `../features/<name>.mjs` with `{ page, server, dir, args, responses, check, shot, serverLog }`. A feature calls `check(name, pass, detail)` once per predicate and `shot(name)` after each user action. To add a feature, write `features/<name>.mjs` and `features/<name>.md`, and list it in `features/README.md`.
 
-Stable handles: `getByRole("textbox", { name: "Job ad" })`, `getByRole("button", { name: "Check" })`, `locator("form").getByRole("alert")`. Next.js adds its own empty `alert` (the route announcer), so always scope the alert to the form.
+Stable handles: `getByRole("textbox", { name: "Job ad" })`, `getByRole("button", { name: "Check" })`, `locator("form").getByRole("alert")`, and for results `[data-results]` (with `lang`), `[data-result]` (`data-status`, `data-nice-to-have`), `[data-term]`, and `[data-line]` (`data-skill`, `data-category`, `data-level`). Next.js adds its own empty `alert` (the route announcer), so always scope the alert to the form.
 
 Features today, with the launch mode each uses:
 
@@ -49,13 +49,15 @@ Features today, with the launch mode each uses:
 |---------|---------|-------------|
 | `limits` | `drive.mjs --feature limits [--case long\|rate]` | start (dev acceptable) |
 | `settings` | `drive.mjs --feature settings --expect NAME=value` | start from a worktree (dev acceptable) |
+| `results` | `drive.mjs --feature results` (5 real AI checks) | start |
+| build trace | `build-trace.mjs [--cwd <checkout>]` after `npm run build` | no server |
 | perf | `perf-long-ad.mjs [--n 20] [--limit-ms 500]` | start only |
 
 ## Evidence
 
 Each drive writes `.verify/<run-id>/<feature>[-<case>]-<timestamp>/` with numbered screenshots of each action and its result, `aria.txt` (ARIA snapshot of the final page), `responses.json` (status and body of each `/api/` response), and `result.json` plus `result.md` with PASS or FAIL per predicate. The run folder keeps `server.json`, `server.log`, `build.log`, `doctor/`, and `cleanup.json`. `.verify/` is gitignored.
 
-Proof standards: drive the real page as a user does (paste, click), not the route alone, unless the box is a perf probe. Capture the action and the resulting state. Pair what the page shows with the route's status and body. Use made-up ad text only, never a real ad or ad name.
+Proof standards: drive the real page as a user does (paste, click), not the route alone, unless the box is a perf probe. Capture the action and the resulting state. Pair what the page shows with the route's status and body. Use made-up ad text only, never a real ad or ad name. The `results` feature is the one exception: it reads the PR3 live ads from `docs/PLAN.md` at run time and prints only skill names and counts.
 
 ## Cleanup
 
@@ -73,6 +75,7 @@ It kills only the recorded process tree: `taskkill /T /F /PID <pid>` on Windows,
 | `scripts/doctor.mjs` | `node $S/doctor.mjs --run <id>` |
 | `scripts/drive.mjs` | `node $S/drive.mjs --run <id> --feature limits` |
 | `scripts/perf-long-ad.mjs` | `node $S/perf-long-ad.mjs --run <id> --n 20 --limit-ms 500` |
+| `scripts/build-trace.mjs` | `node $S/build-trace.mjs` |
 | `scripts/cleanup.mjs` | `node $S/cleanup.mjs --run <id>` |
 | `scripts/serve.mjs` | started by `launch.mjs` on Windows only |
 | `scripts/lib.mjs` | shared code: args, run folders, process tree, result writer |

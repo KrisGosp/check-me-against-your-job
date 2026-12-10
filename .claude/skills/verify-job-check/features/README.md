@@ -12,8 +12,8 @@ This folder is the maintained source for verifying what a visitor can do on the 
 ## Driving conventions
 
 - Start every recipe from a freshly loaded page.
-- Use the accessible names: the `Job ad` textbox, the `Check` button, and the `alert` inside the form.
-- Use made-up ad text only. No real ad, company, or ad name goes into a command, a script, or evidence.
+- Use the accessible names: the `Job ad` textbox, the `Check` button, and the `alert` inside the form. Read results through the `data-results`, `data-result`, `data-term` and `data-line` attributes.
+- Use made-up ad text only. No real ad, company, or ad name goes into a command, a script, or evidence. The `results` feature reads the PR3 live ads from `docs/PLAN.md` at run time and never prints their text.
 - Each check in a recipe is one `check(...)` predicate in the driver, so `result.md` lists it as PASS or FAIL.
 
 ## Proof and skip reporting
@@ -30,3 +30,5 @@ Each feature file starts with an H1 title and one paragraph about the visible be
 
 - [Input limits](./limits.md) covers the length refusal and the hourly rate refusal.
 - [Settings](./settings.md) covers a worktree server reading the main checkout's `.env.local`.
+- [Results](./results.md) covers the checked results for the five PR3 live ads, with real AI calls.
+- [Build trace](./build-trace.md) covers the skill list shipping with the built route. It reads a build output through `scripts/build-trace.mjs`, not the page.

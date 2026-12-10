@@ -1,14 +1,14 @@
 // limits: the length refusal and the hourly rate refusal, driven through the page.
 // Cases: --case long, --case rate, or no --case for long then rate on the same server.
+// rate makes 10 real AI calls.
 
 const TOO_LONG = "This ad is too long. Paste at most 10,000 characters.";
-const NOT_CONNECTED = "Checking is not connected yet.";
 const RATE_LIMITED = "You have used all 10 checks for this hour. Try again later.";
 
 const LONG_AD = "Wanted: someone who builds tidy web pages and writes clear notes. ".repeat(200).slice(0, 10_001);
 const SHORT_AD = "Small made-up team seeks a developer who enjoys TypeScript and tidy tests.";
 
-async function until(test, timeoutMs = 15_000) {
+async function until(test, timeoutMs = 60_000) {
 	const deadline = Date.now() + timeoutMs;
 	while (Date.now() < deadline) {
 		if (await test()) return true;
@@ -20,9 +20,16 @@ async function until(test, timeoutMs = 15_000) {
 // Click Check and return the API response status and the message the page shows after it settles.
 async function submit(page) {
 	const button = page.getByRole("button", { name: "Check" });
-	const [response] = await Promise.all([page.waitForResponse((r) => r.url().endsWith("/api/check")), button.click()]);
+	const [response] = await Promise.all([
+		page.waitForResponse((r) => r.url().endsWith("/api/check"), { timeout: 60_000 }),
+		button.click(),
+	]);
 	await until(() => button.isEnabled());
-	return { status: response.status(), message: (await page.locator("form").getByRole("alert").textContent())?.trim() ?? "" };
+	return {
+		status: response.status(),
+		message: (await page.locator("form").getByRole("alert").textContent())?.trim() ?? "",
+		results: await page.locator("[data-results]").count(),
+	};
 }
 
 async function long({ page, check, shot }) {
@@ -48,11 +55,13 @@ async function rate({ page, check, shot }) {
 	const box = page.getByRole("textbox", { name: "Job ad" });
 	for (let i = 1; i <= 11; i++) {
 		await box.fill(SHORT_AD);
-		const { status, message } = await submit(page);
+		const { status, message, results } = await submit(page);
 		await shot(`rate-${String(i).padStart(2, "0")}`);
-		const expected = i <= 10 ? NOT_CONNECTED : RATE_LIMITED;
-		const expectedStatus = i <= 10 ? 200 : 429;
-		check(`rate: submission ${i} shows "${expected}"`, message === expected && status === expectedStatus, `"${message}" HTTP ${status}`);
+		if (i <= 10) {
+			check(`rate: submission ${i} shows results and no alert`, status === 200 && message === "" && results === 1, `"${message}" HTTP ${status}, ${results} results blocks`);
+		} else {
+			check(`rate: submission ${i} shows "${RATE_LIMITED}"`, message === RATE_LIMITED && status === 429 && results === 0, `"${message}" HTTP ${status}`);
+		}
 	}
 }
 
