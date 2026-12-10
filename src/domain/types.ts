@@ -1,5 +1,6 @@
 export type Level = 1 | 2 | 3;
 export type Skill = { name: string; category: string; level: Level };
+// text is the whole source file with CRLF turned into LF and nothing else changed.
 export type SkillSource = { text: string; skills: ReadonlyMap<string, Skill> };
 export type Language = "en" | "bg";
 
