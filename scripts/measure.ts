@@ -1,11 +1,10 @@
 import "./load-env.mjs";
 import { checkAd, liveDeps } from "@/server/check-ad";
+import { costOf, MAX_COST } from "./cost";
 import { liveAds } from "./live-ads.mjs";
 
 const RUNS = 5;
 const MAX_MEDIAN_MS = 15_000;
-const MAX_COST = 0.005;
-const PRICE_PER_TOKEN = { input: 0.1 / 1e6, output: 0.5 / 1e6 };
 
 const [ad] = liveAds();
 const times: number[] = [];
@@ -22,7 +21,7 @@ for (let run = 1; run <= RUNS; run++) {
 		console.log(`run ${run}: ${Math.round(ms)} ms, not ok (${outcome.ok ? "no usage" : outcome.reason})`);
 		continue;
 	}
-	const cost = usage.inputTokens * PRICE_PER_TOKEN.input + usage.outputTokens * PRICE_PER_TOKEN.output;
+	const cost = costOf(usage);
 	costs.push(cost);
 	const count = (status: string) => outcome.results.filter((result) => result.status === status).length;
 	console.log(
