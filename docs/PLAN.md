@@ -210,7 +210,7 @@ This is the first runnable PR.
 
 **Depends on**
 - [x] PR2
-- [ ] Operator: `ANTHROPIC_API_KEY` in `C:\Projects\test-skill\.env.local`, with the $10 monthly limit set in the console
+- [x] Operator: `ANTHROPIC_API_KEY` in `C:\Projects\test-skill\.env.local`, with the $10 monthly limit set in the console
 
 **Files**
 - [x] `src/source/load.ts`, `src/domain/verify.ts`, `src/domain/labels.ts`, `src/ai/matcher.ts`
@@ -229,7 +229,7 @@ This is the first runnable PR.
 - [x] `outputFileTracingIncludes` in `next.config.ts` lists `./docs/*.md`, so the file ships with the route. The glob keeps the file name out of that file.
 
 **Result you see**
-- [ ] A real ad gives real results on the local page.
+- [x] A real ad gives real results on the local page.
 
 **Unit**
 - [x] A made-up quote is rejected. The quote "Databases & ORMs" is rejected.

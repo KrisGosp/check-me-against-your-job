@@ -1,8 +1,10 @@
-# PR3 report
+# PR3 report, fix round 1
 
 Goal. A pasted job ad gets checked results on the local page.
 
-It does. All six live boxes and the perf box pass at commit `e537a7d`. `npm run verify` passes with 121 tests. The branch is `pr3/checked-results`, cut from `origin/main` with `--no-track`. PR3 waits for your review. Your request ended at "Write your reply to docs/reports/PR3.md when", and I read it as "when done".
+It does, also on a real employer ad. The last open box passes at commit `49ef7da`, and `npm run verify` exits 0 there. All PR3 boxes are now ticked.
+
+This round changed the verify skill, `docs/PLAN.md`, and this report. The app code is the same as at `e537a7d`, so the evidence from the first report below still applies to it. The branch is `pr3/checked-results`.
 
 ## What you get
 
@@ -13,10 +15,70 @@ It does. All six live boxes and the perf box pass at commit `e537a7d`. `npm run 
 - `npm run measure` prints time and cost per check.
 - The verify skill has two new features, `results` and `build-trace`. Its `limits` feature now expects results and makes 10 real AI calls.
 
-## Two boxes are not ticked
+## The real ad
 
-- **Operator: API key with the $10 monthly limit.** The key is in `.env.local` and works. I cannot see the console, so the limit is yours to confirm.
-- **"A real ad gives real results on the local page."** I used only the five made-up ads in `docs/PLAN.md`. The plan uses "real ad" for an employer's ad, and those belong to PR4. Paste one on `npm run dev` during your review.
+The `results` feature could not take an ad from a file, so I extended it first. `--ad-file` submits one ad, and `--source` names the skill list that the "Yes" lines must be in.
+
+```text
+$ node .claude/skills/verify-job-check/scripts/launch.mjs --mode start --run pr3-real-ad
+exit 0
+$ node .claude/skills/verify-job-check/scripts/doctor.mjs --run pr3-real-ad
+doctor pr3-real-ad (start, http://127.0.0.1:64123): PASS
+exit 0
+$ node .claude/skills/verify-job-check/scripts/drive.mjs --run pr3-real-ad --feature results --ad-file <ad file> --source docs/career_capital.md
+PASS  ad file: HTTP 200 with results and no alert  HTTP 200, alert empty
+PASS  ad file: at least one result  9 Yes, 3 Not on my list, 12 of 12 terms are exact text of the ad
+PASS  ad file: every Yes has a line, and every line is in the skill list by name, level and category  0 Yes without a line, 12 of 12 lines on the list: React, Next.js, TypeScript (strict), REST APIs, MySQL, PostgreSQL, Docker, Vercel, AWS (EC2, S3, Lambda), Unit / integration tests, End-to-end tests, GitHub Actions CI/CD
+PASS  ad file: every Yes line shows its skill name  12 of 12 lines
+results on http://127.0.0.1:64123 (start, run pr3-real-ad): PASS
+exit 0
+$ node .claude/skills/verify-job-check/scripts/cleanup.mjs --run pr3-real-ad
+exit 0
+```
+
+The counts are 9 "Yes" and 3 "Not on my list". The evidence is in `.verify/pr3-real-ad/results-20261210-092648/`. It is ignored by Git.
+
+I compared the ad with the page by hand. This is my judgment, not a script's.
+
+- Missed "Yes": none that I found.
+- Extra "Yes": one is debatable. A broad requirement is "Yes" on the strength of `Vercel` and `AWS (EC2, S3, Lambda)`. A strict reader could call these too narrow for it.
+- Left out: two broad concepts from the ad's requirements appear in neither group. Neither one is on the skill list, so no "Yes" was lost. A reader still gets no "Not on my list" for them.
+
+I left the prompt alone. All three points are for PR4. I ticked the box because the page shows checked results for the ad's named technologies. If you count the two concepts as technical skills that must show, reopen it.
+
+I also ticked the API key box, because you confirmed the $10 monthly limit on 2026-12-10.
+
+## Files outside the PR3 list
+
+These files changed on the branch and are not under PR3 "Files" in `docs/PLAN.md`. The list comes from `git diff --stat origin/main...HEAD`.
+
+| File | Why it changed |
+|---|---|
+| `.claude/skills/verify-job-check/SKILL.md` | Describes the results block, the new features, and the real AI calls. |
+| `.claude/skills/verify-job-check/features/README.md` | Lists the two new features and the rule for real ads. |
+| `.claude/skills/verify-job-check/features/limits.md` | An accepted ad now shows results, not "not connected". |
+| `.claude/skills/verify-job-check/features/limits.mjs` | Expects results and waits longer for the AI call. |
+| `.claude/skills/verify-job-check/features/results.mjs` | Drives the `results` boxes, and in this round an ad from a file. |
+| `.claude/skills/verify-job-check/features/settings.md` | Notes that its drive now makes one real AI call. |
+| `.claude/skills/verify-job-check/scripts/build-trace.mjs` | Checks the `build-trace` box. |
+| `docs/PLAN.md` | Ticks. |
+| `docs/reports/PR3.md` | This report. |
+| `package-lock.json` | Locks `@anthropic-ai/sdk`, `zod`, and `tsx`. |
+| `scripts/live-ads.mjs` | Reads the five live ads from `docs/PLAN.md` so that no copy is committed. |
+| `src/ai/.gitkeep` | Removed, because the folder now has a file. |
+| `src/source/.gitkeep` | Removed, for the same reason. |
+| `src/app/api/check/route.ts` | Uses the real matcher and answers 503 when it is unavailable. |
+| `src/domain/limits.ts` | New text for the "unavailable" message. |
+| `src/domain/types.ts` | Comment on `SkillSource.text`. |
+| `src/ui/check-form.tsx` | Shows the results below the form and clears old ones on submit. |
+| `test/check-ad.test.ts` | Tests `checkAd`. |
+| `test/handle-request.test.ts` | An accepted ad now reaches the matcher. |
+| `test/live-ads.test.ts` | Tests that the five live ads are still found. |
+| `test/load-source.test.ts` | Tests the loader. |
+| `test/matcher.test.ts` | Tests the AI request, including the tone check. |
+| `test/verify.test.ts` | Tests `verify()`. |
+
+`src/server/handle-request.ts` is on the PR3 list but did not change.
 
 ## Your six additions
 
@@ -279,4 +341,4 @@ HTTP 200; results block: "This ad names no technical skills."; items: 0
 
 ## How this was built
 
-A subagent wrote the code. I reviewed the diff and reran the checks above myself. I made one whitespace fix in `package.json`. The agent's commits name Claude Opus 5.5 as co-author, which is the model that wrote them. I checked the new comments myself instead of running a separate comment review.
+A subagent wrote the code. I reviewed the diff and reran the checks above myself. In fix round 1 a subagent extended the `results` feature, and I reviewed that diff, ran `npm run verify`, and ran the real ad. I made one whitespace fix in `package.json`. The agent's commits name Claude Opus 5.5 as co-author, which is the model that wrote them. I checked the new comments myself instead of running a separate comment review.
