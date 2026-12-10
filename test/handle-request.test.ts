@@ -3,6 +3,7 @@ import { WINDOW_MS } from "@/domain/limits";
 import { createRateLimiter } from "@/domain/rate-limit";
 import type { Matcher } from "@/domain/types";
 import { handleRequest, type RequestDeps } from "@/server/handle-request";
+import { parseSource } from "@/source/load";
 
 function setup() {
 	const calls: string[] = [];
@@ -11,12 +12,17 @@ function setup() {
 		return { language: "en", claims: [], usage: { inputTokens: 0, outputTokens: 0 } };
 	};
 	const clock = { now: 0 };
-	const deps: RequestDeps = { matcher, limiter: createRateLimiter(), now: () => clock.now };
+	const deps: RequestDeps = {
+		matcher,
+		loadSource: () => parseSource("Tools\nHammer\t1\n"),
+		limiter: createRateLimiter(),
+		now: () => clock.now,
+	};
 	const check = async (ad: unknown, visitor = "visitor-a") => (await handleRequest({ ad }, visitor, deps)).outcome;
 	return { calls, clock, check };
 }
 
-const accepted = { ok: false, reason: "unavailable" };
+const accepted = { ok: true, language: "en", results: [] };
 
 describe("handleRequest", () => {
 	it("refuses an empty or whitespace-only ad", async () => {
@@ -30,7 +36,7 @@ describe("handleRequest", () => {
 		const { calls, check } = setup();
 		expect(await check("a".repeat(10_000))).toEqual(accepted);
 		expect(await check("a".repeat(10_001))).toEqual({ ok: false, reason: "too_long" });
-		expect(calls).toEqual([]);
+		expect(calls).toEqual(["a".repeat(10_000)]);
 	});
 
 	it("counts code points, not UTF-16 units", async () => {
