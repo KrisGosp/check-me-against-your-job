@@ -10,7 +10,7 @@ Estimates are the manager's own, with 20-30% buffer.
 |----|------|------------------------|--------|---------|
 | PR1 | Foundation: folders, lint boundaries, tests, `npm run verify` | 2 h | about 0.7 h, fix round included (commit times) | VERIFIED (after fix round 1) |
 | PR2 | Page, route, input limits, verify skill | 3 h | not measured (3 fix rounds) | VERIFIED (after fix round 3) |
-| PR3 | A pasted ad gets checked results | 3.5 h | | |
+| PR3 | A pasted ad gets checked results | 3.5 h | at least 0.8 h, fix round included (commit times, start unknown) | VERIFIED (after fix round 1) |
 | PR4 | The 10 ads pass (includes correcting the expected files) | 5 h | | |
 | PR5 | Result layout, Bulgarian, friendly lines, sample | 2.5 h | | |
 | PR6 | Public Vercel URL | 2 h | | |
@@ -64,6 +64,17 @@ Found but not fixed. Revisit after the MVP.
 | PR2 review 4 | Report line 32 says head is `50a18ec` (now 8a9bac6); line 440 verbose-reporter claim has no saved output | MINOR | log only |
 | PR2 review 4 | `npm run verify` medians 60.7 s (reviewer) and 71.9 s (report) against PR1's 60 s limit | MINOR | PR3 hand-out: rerun 3 times on an idle machine; raise the limit if it breaks |
 | PR2 review | Rate limiter is in-process memory; `x-forwarded-for` can be forged locally | MINOR | log only (known, in report) |
+| PR3 review | The report shows the `results` drive as five commands; it is one, and its `.verify/` folders are not cited | MINOR | log only |
+| PR3 review | The "no technical skills" check used a throwaway script, not the verify skill (behaviour is correct) | MINOR | add a case when a later PR touches `results.mjs` |
+| PR3 review | The `settings` feature was not rerun, and its drive now makes a real AI call | MINOR | rerun in PR4 |
+| PR3 review | `verify()` does not check that a `term` comes from the ad | MINOR | PR4's scorer counts it |
+| PR3 review | The tone-instruction test catches only the words on its list | MINOR | log only |
+| PR3 review | `npm run verify` took 16.6 s, under PR1's 60 s limit | MINOR | closes the PR2 timing watch |
+| PR3 review 2 | On the real ad, 1 of 2 runs gave a "Yes" term that is the skill-list name, not text from the ad (`src/ai/matcher.ts`); the report does not mention it | MINOR | PR4 hand-out: known case to tune against |
+| PR3 review 2 | The real-ad judgment in the report rests on one run | MINOR | log only |
+| PR3 review 2 | The real-ad command block in the report is condensed | MINOR | log only |
+| PR3 review 2 | `./docs/*.md` ships `MANAGER.md`, `PLAN.md` and `PROJECT.md` in the route bundle (public anyway) | MINOR | PR6 or later: narrow the glob |
+| PR3 review 2 | The real-ad "line is on the list" check is close to automatic | MINOR | log only |
 
 ## For the plan review
 
@@ -106,3 +117,7 @@ One line per event: plan approved, verdict for a PR, fix round opened, cut.
 - 2026-12-09: PR2 NOT VERIFIED after fix round 1. Reviewer reran every box and all passed, and the round-1 evidence is in. Blocking: the stray-window item was not delivered (`windowsHide` missing in `lib.mjs`, `cleanup.mjs`, `launch.mjs`; real cause is `detached: true` in `launch.mjs`). Fix round 2 opened (docs/fixes/PR2-2.md).
 - 2026-12-09: PR2 INCONCLUSIVE after fix round 2. Fresh reviewer reran every box and all passed; the stray-window fix works (watcher saw no console window on the current code, and both on the old launch.mjs). One blocking item: the Live 2 and 3 block in the report has no commands. Fix round 3 opened (docs/fixes/PR2-3.md), evidence only.
 - 2026-12-09: PR2 VERIFIED after fix round 3. Fresh reviewer reran every box (Live 1-4, perf, dev page, unit, verify), all passed, all round-3 items delivered, no blocking findings.
+- 2026-12-10: PR3 INCONCLUSIVE (fresh reviewer reran every unit, live and perf box, all passed; the real-ad box was not run, and the report does not account for files outside the plan's list). Fix round 1 opened (docs/fixes/PR3-1.md), waiting for a real ad from the user.
+- 2026-12-10: the user put the real ad in place and confirmed the $10 key limit. Fix round 1 handed out.
+- 2026-12-10: PR3 VERIFIED after fix round 1 (fresh reviewer reran every box, real ad included, all passed, no blocking findings). PR4 not handed out: only 1 of the 10 ads is in `ADS_DIR`, and none in Bulgarian.
+- 2026-12-10: user reviewed and merged PR3 (GitHub PR #2). `ADS_DIR` now holds 10 ads, but none is written in Bulgarian and `ADS_DIR` is not set in `.env.local`. PR4 still not handed out.
