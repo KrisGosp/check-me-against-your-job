@@ -1,6 +1,6 @@
 ---
 name: verify-job-check
-description: Drive the "Check me against your job ad" Next.js page and its POST /api/check route in a real browser (installed Chrome or Edge through playwright-core) on a fresh local server, and capture evidence in .verify/. Use for every live or perf box in docs/PLAN.md from PR2 on, or whenever you need proof that the page, the route, the input limits, the checked results, the build trace, or settings loading work.
+description: Drive the "Check me against your job ad" Next.js page and its POST /api/check route in a real browser (installed Chrome or Edge through playwright-core) on a fresh local server, and capture evidence in .verify/. Use for every live or perf box in docs/PLAN.md from PR2 on, or whenever you need proof that the page, the route, the input limits, the checked results, the build trace, the eval over the real ads, or settings loading work.
 ---
 
 # Verify job-check
@@ -51,13 +51,14 @@ Features today, with the launch mode each uses:
 | `settings` | `drive.mjs --feature settings --expect NAME=value` | start from a worktree (dev acceptable) |
 | `results` | `drive.mjs --feature results` (5 real AI checks), or `--ad-file <path> --source <skill list>` (1) | start |
 | build trace | `build-trace.mjs [--cwd <checkout>]` after `npm run build` | no server |
+| eval | `eval.mjs [--run <id>] [--check \| --probes]` | no server |
 | perf | `perf-long-ad.mjs [--n 20] [--limit-ms 500]` | start only |
 
 ## Evidence
 
 Each drive writes `.verify/<run-id>/<feature>[-<case>]-<timestamp>/` with numbered screenshots of each action and its result, `aria.txt` (ARIA snapshot of the final page), `responses.json` (status and body of each `/api/` response), and `result.json` plus `result.md` with PASS or FAIL per predicate. The run folder keeps `server.json`, `server.log`, `build.log`, `doctor/`, and `cleanup.json`. `.verify/` is gitignored.
 
-Proof standards: drive the real page as a user does (paste, click), not the route alone, unless the box is a perf probe. Capture the action and the resulting state. Pair what the page shows with the route's status and body. Use made-up ad text only, never a real ad or ad name. The `results` feature is the one exception: it reads the PR3 live ads from `docs/PLAN.md` at run time, or one real ad from `--ad-file` outside the repo, and prints only skill names and counts.
+Proof standards: drive the real page as a user does (paste, click), not the route alone, unless the box is a perf probe. Capture the action and the resulting state. Pair what the page shows with the route's status and body. Use made-up ad text only, never a real ad or ad name. The `results` feature is the one exception: it reads the PR3 live ads from `docs/PLAN.md` at run time, or one real ad from `--ad-file` outside the repo, and prints only skill names and counts. The eval is the other exception: it reads the real ads in `ADS_DIR` and prints each only as a label.
 
 ## Cleanup
 
@@ -76,6 +77,7 @@ It kills only the recorded process tree: `taskkill /T /F /PID <pid>` on Windows,
 | `scripts/drive.mjs` | `node $S/drive.mjs --run <id> --feature limits` |
 | `scripts/perf-long-ad.mjs` | `node $S/perf-long-ad.mjs --run <id> --n 20 --limit-ms 500` |
 | `scripts/build-trace.mjs` | `node $S/build-trace.mjs` |
+| `scripts/eval.mjs` | `node $S/eval.mjs --run <id> --check` |
 | `scripts/cleanup.mjs` | `node $S/cleanup.mjs --run <id>` |
 | `scripts/serve.mjs` | started by `launch.mjs` on Windows only |
 | `scripts/lib.mjs` | shared code: args, run folders, process tree, result writer |
