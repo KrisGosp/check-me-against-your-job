@@ -323,11 +323,11 @@ The last probe checks that a broader listed skill ("SQL", "End-to-end tests") ne
 
 **Live** (verify skill, real AI)
 - [ ] `eval`: run `npm run eval`. Pass: zero in every count for all ten ads, each language equals the expected one, at least 3 are Bulgarian, and every probe passes in all three runs.
-- [ ] `results`: rerun the PR3 live ads on the page with the tuned prompt. Pass: same predicates.
+- [x] `results`: rerun the PR3 live ads on the page with the tuned prompt. Pass: same predicates.
 - [ ] If PR5 has landed, run its `languages-and-sample` boxes on the tuned prompt. Pass: PR5's predicates.
 
 **Perf**
-- [ ] Metric: median time and cost per check. Probe: `npm run measure` on the parent branch, then on this branch. Fails above 1.5 times the parent's median, or above $0.005 per check. The eval also fails if its mean cost per check is above $0.005.
+- [x] Metric: median time and cost per check. Probe: `npm run measure` on the parent branch, then on this branch. Fails above 1.5 times the parent's median, or above $0.005 per check. The eval also fails if its mean cost per check is above $0.005.
 
 **If zero is out of reach**
 - [x] After two tuning rounds that fail on the same kind of error, stop and show the operator the failures. Do not add per-ad special cases.
