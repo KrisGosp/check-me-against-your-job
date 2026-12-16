@@ -11,7 +11,7 @@ Estimates are the manager's own, with 20-30% buffer.
 | PR1 | Foundation: folders, lint boundaries, tests, `npm run verify` | 2 h | about 0.7 h, fix round included (commit times) | VERIFIED (after fix round 1) |
 | PR2 | Page, route, input limits, verify skill | 3 h | not measured (3 fix rounds) | VERIFIED (after fix round 3) |
 | PR3 | A pasted ad gets checked results | 3.5 h | at least 0.8 h, fix round included (commit times, start unknown) | VERIFIED (after fix round 1) |
-| PR4 | The 10 ads pass (includes correcting the expected files) | 5 h | | |
+| PR4 | The 10 ads pass (includes correcting the expected files) | 5 h | not measured (two rounds, fix round 1 open) | NOT VERIFIED (fix round 1 open) |
 | PR5 | Result layout, Bulgarian, friendly lines, sample | 2.5 h | | |
 | PR6 | Public Vercel URL | 2 h | | |
 
@@ -75,6 +75,11 @@ Found but not fixed. Revisit after the MVP.
 | PR3 review 2 | The real-ad command block in the report is condensed | MINOR | log only |
 | PR3 review 2 | `./docs/*.md` ships `MANAGER.md`, `PLAN.md` and `PROJECT.md` in the route bundle (public anyway) | MINOR | PR6 or later: narrow the glob |
 | PR3 review 2 | The real-ad "line is on the list" check is close to automatic | MINOR | log only |
+| PR4 review | Tuned on the same 10 ads the eval scores; a pass does not show how the matcher does on a new ad | MINOR | after the MVP: hold out new ads |
+| PR4 review | The committed matcher took up to 21 s on ad 02; a longer ad could pass the 30 s limit even without a change | MINOR | covered by fix round 1 timing |
+| PROJECT review 4 | Deadline 22 December leaves about 11 h at 10 h a week for the PR4 rewrite, alias approval, PR5 and PR6; PLAN.md lines 94, 224, 238 still describe the old design | MINOR | the new plan run replaces them; re-estimate at plan review and move scope to the later list if it does not fit |
+| PROJECT review 4 | Whether a broader term (e.g. MySQL proves "SQL") may equal another skill line's name is not stated | MINOR | settle in the alias file review |
+| PR4 review | The route's `maxDuration` must fit the final matcher timeout on Vercel | MINOR | PR6 hand-out: check |
 
 ## For the plan review
 
@@ -121,3 +126,9 @@ One line per event: plan approved, verdict for a PR, fix round opened, cut.
 - 2026-12-10: the user put the real ad in place and confirmed the $10 key limit. Fix round 1 handed out.
 - 2026-12-10: PR3 VERIFIED after fix round 1 (fresh reviewer reran every box, real ad included, all passed, no blocking findings). PR4 not handed out: only 1 of the 10 ads is in `ADS_DIR`, and none in Bulgarian.
 - 2026-12-10: user reviewed and merged PR3 (GitHub PR #2). `ADS_DIR` now holds 10 ads, but none is written in Bulgarian and `ADS_DIR` is not set in `.env.local`. PR4 still not handed out.
+- 2026-12-10: inputs in place (13 ads, 3 in Bulgarian; `ADS_DIR` set). PR4 handed out. Recommended moving 3 non-Bulgarian ads out first, since the bar is 10.
+- 2026-12-10: at the user's request the manager corrected the draft answer key (2 missed API entries added, 3 mentions added, 1 name shortened, non-tech strings shortened; all 18 repeated answers kept). All 10 files parse. The user's approval of the corrected key is still open.
+- 2026-12-10: the user approved the corrected answer key (all 10 expected files).
+- 2026-12-14: PR4 NOT VERIFIED. The report says `npm run eval` fails after two tuning rounds (best: 14 errors against 22 baseline; round 1 makes ad 02 time out at 31-38 s). No reviewer rerun: the report itself fails the bar, so a rerun cannot change the verdict. Answer key unchanged.
+- 2026-12-14: the user allowed a third round and a longer AI timeout (at most 60 s per check, no retry above 30 s). Fix round 1 opened (docs/fixes/PR4-1.md).
+- 2026-12-14: fix round 1 failed (eval 7, 12, 9 errors; lead stopped under the stop rule and recommended a cut). The user rejected the cut and proposed a skill-name and alias table with code-side matching. Decided: aliases in `docs/skill_aliases.json`, unmatched terms read "Not on my list" with no AI, new plan run for PR4. PROJECT.md updated (points 6, 10, 12, sections 3, 4, 6). Review round 1: 4 BLOCKING, all fixed. Rounds 2 and 3 fixed (3 blocking: old tests, deadline call, one reviewer finding was already answered by the user). Final fix check PASS. Waiting for the user to approve PROJECT.md.
