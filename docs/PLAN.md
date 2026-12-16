@@ -251,14 +251,14 @@ This is the first runnable PR.
 ## PR4: the 10 ads pass
 
 **Depends on**
-- [ ] PR3
-- [ ] Operator: `ADS_DIR` in `.env.local`, and 10 real ads there, at least 3 in Bulgarian
-- [ ] Operator: approved `<name>.expected.json` for each ad. The session drafts, the operator corrects. The PR is not accepted without the approval.
+- [x] PR3
+- [x] Operator: `ADS_DIR` in `.env.local`, and 10 real ads there, at least 3 in Bulgarian
+- [x] Operator: approved `<name>.expected.json` for each ad. The session drafts, the operator corrects. The PR is not accepted without the approval.
 
 **Files**
-- [ ] `scripts/eval/run.ts`, `scripts/eval/score.ts`, `scripts/eval/score.test.ts`, `scripts/eval/probes.ts`
+- [x] `scripts/eval/run.ts`, `scripts/eval/score.ts`, `scripts/eval/score.test.ts`, `scripts/eval/probes.ts`
 - [ ] `src/ai/matcher.ts` (prompt and effort only), `package.json`
-- [ ] Verify skill: `features/eval.md`
+- [x] Verify skill: `features/eval.md`
 
 **Expected file**
 
@@ -293,9 +293,9 @@ The scorer compares text from the ad only. It ignores case, runs of whitespace, 
 The scorer refuses an expected file whose `name` or `within` is not in the ad, or whose `name` is not inside `within`. A change to an expected file needs the operator's approval.
 
 **Change**
-- [ ] `npm run eval` is `tsx scripts/eval/run.ts`. The runner is `tsx`, which resolves the `@/` imports. The first import of `run.ts` is `../load-env.mjs`, so `ANTHROPIC_API_KEY` and `ADS_DIR` also load in a worktree.
-- [ ] It runs `checkAd` over each ad in `ADS_DIR`, without the rate limit. For each ad it prints missed "Yes", false "Yes", wrong lines, quotes not found, terms not in ad, non-tech requirements shown, wrong nice-to-have labels, and the result language. It exits non-zero on any error.
-- [ ] It also runs these made-up probes through the same scorer, three times each. Each probe names the terms that must be "Not on my list", so an empty result fails.
+- [x] `npm run eval` is `tsx scripts/eval/run.ts`. The runner is `tsx`, which resolves the `@/` imports. The first import of `run.ts` is `../load-env.mjs`, so `ANTHROPIC_API_KEY` and `ADS_DIR` also load in a worktree.
+- [x] It runs `checkAd` over each ad in `ADS_DIR`, without the rate limit. For each ad it prints missed "Yes", false "Yes", wrong lines, quotes not found, terms not in ad, non-tech requirements shown, wrong nice-to-have labels, and the result language. It exits non-zero on any error.
+- [x] It also runs these made-up probes through the same scorer, three times each. Each probe names the terms that must be "Not on my list", so an empty result fails.
 
 | Ad | "Yes" | "Not on my list" | Language |
 |----|-------|------------------|----------|
@@ -308,29 +308,29 @@ The scorer refuses an expected file whose `name` or `within` is not in the ad, o
 The last probe checks that a broader listed skill ("SQL", "End-to-end tests") never proves a specific tool.
 
 - [ ] Tune the prompt until every count is zero. Change nothing outside the matcher.
-- [ ] Ads, expected files, and eval output are never committed.
+- [x] Ads, expected files, and eval output are never committed.
 
 **Result you see**
 - [ ] A table of ten rows with zero in every error column.
 
 **Unit** (`score.test.ts`, invented data)
-- [ ] Translated or reworded: a Bulgarian ad whose correct "Yes" has an English term, and an English ad whose correct "Yes" has a reworded term. Pass: one "term not in ad", no false "Yes", missed is `?`.
-- [ ] Unexpected "Yes" with an approved line: the ad asks for "SQL" and "Oracle", and a "Yes" for "Oracle" quotes the approved MySQL line. Pass: one false "Yes".
-- [ ] Longer or shorter copy: a term between `name` and `within` matches, with every count zero.
-- [ ] Wider skill: with only "SQL" expected, a "Yes" for "SQL Server" is false. With only "JavaScript" expected, a "Yes" for "Java" is false.
-- [ ] Repeated "Yes": with one "SQL" mention expected, two "Yes" results for "SQL" give one false "Yes".
-- [ ] Each other error kind is reported, a correct result reports nothing, and an expected file with a `name` that is not in the ad is refused.
+- [x] Translated or reworded: a Bulgarian ad whose correct "Yes" has an English term, and an English ad whose correct "Yes" has a reworded term. Pass: one "term not in ad", no false "Yes", missed is `?`.
+- [x] Unexpected "Yes" with an approved line: the ad asks for "SQL" and "Oracle", and a "Yes" for "Oracle" quotes the approved MySQL line. Pass: one false "Yes".
+- [x] Longer or shorter copy: a term between `name` and `within` matches, with every count zero.
+- [x] Wider skill: with only "SQL" expected, a "Yes" for "SQL Server" is false. With only "JavaScript" expected, a "Yes" for "Java" is false.
+- [x] Repeated "Yes": with one "SQL" mention expected, two "Yes" results for "SQL" give one false "Yes".
+- [x] Each other error kind is reported, a correct result reports nothing, and an expected file with a `name` that is not in the ad is refused.
 
 **Live** (verify skill, real AI)
 - [ ] `eval`: run `npm run eval`. Pass: zero in every count for all ten ads, each language equals the expected one, at least 3 are Bulgarian, and every probe passes in all three runs.
-- [ ] `results`: rerun the PR3 live ads on the page with the tuned prompt. Pass: same predicates.
+- [x] `results`: rerun the PR3 live ads on the page with the tuned prompt. Pass: same predicates.
 - [ ] If PR5 has landed, run its `languages-and-sample` boxes on the tuned prompt. Pass: PR5's predicates.
 
 **Perf**
-- [ ] Metric: median time and cost per check. Probe: `npm run measure` on the parent branch, then on this branch. Fails above 1.5 times the parent's median, or above $0.005 per check. The eval also fails if its mean cost per check is above $0.005.
+- [x] Metric: median time and cost per check. Probe: `npm run measure` on the parent branch, then on this branch. Fails above 1.5 times the parent's median, or above $0.005 per check. The eval also fails if its mean cost per check is above $0.005.
 
 **If zero is out of reach**
-- [ ] After two tuning rounds that fail on the same kind of error, stop and show the operator the failures. Do not add per-ad special cases.
+- [x] After two tuning rounds that fail on the same kind of error, stop and show the operator the failures. Do not add per-ad special cases.
 
 ## PR5: result layout, Bulgarian, friendly lines, sample
 

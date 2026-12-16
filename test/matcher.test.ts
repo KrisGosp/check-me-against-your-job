@@ -78,6 +78,22 @@ describe("createMatcher", () => {
 		expect(instructions(JSON.stringify(body), source.text, AD)).toMatch(TONE);
 	});
 
+	it("makes one attempt only, so a failed request is not retried after a long wait", async () => {
+		let calls = 0;
+		const client = new Anthropic({
+			apiKey: "test-key-not-real",
+			fetch: async () => {
+				calls++;
+				return new Response(JSON.stringify({ type: "error", error: { type: "overloaded_error", message: "busy" } }), {
+					status: 529,
+					headers: { "content-type": "application/json" },
+				});
+			},
+		});
+		await expect(createMatcher(client)(AD, loadSource())).rejects.toThrow();
+		expect(calls).toBe(1);
+	});
+
 	it.each([
 		["a refusal", reply("refusal", "")],
 		["a cut-off answer", reply("max_tokens", '{"language":"en","cla')],

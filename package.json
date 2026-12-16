@@ -8,6 +8,7 @@
     "start": "next start",
     "test": "vitest run",
     "measure": "tsx scripts/measure.ts",
+    "eval": "tsx scripts/eval/run.ts",
     "verify": "tsc --noEmit && eslint . && npm test && next build && node scripts/check-repo.mjs"
   },
   "dependencies": {
