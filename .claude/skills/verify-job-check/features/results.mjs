@@ -11,36 +11,39 @@ const NO_TECHNICAL_SKILLS = "This ad names no technical skills.";
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// term is the exact text in the DOM, which can hold a line break. Every other text is what the page displays.
 async function readResults(page) {
-	return page.locator("[data-results]").evaluate((section) => ({
-		lang: section.getAttribute("lang"),
-		results: [...section.querySelectorAll("[data-result]")].map((item) => ({
-			status: item.dataset.status,
-			niceToHave: item.dataset.niceToHave === "true",
-			term: item.querySelector("[data-term]").textContent,
-			text: item.textContent,
-			lines: [...item.querySelectorAll("[data-line]")].map((line) => ({
-				name: line.dataset.skill,
-				category: line.dataset.category,
-				level: Number(line.dataset.level),
-				text: line.textContent,
+	return page.locator("[data-results]").evaluate((block) => {
+		// The displayed text, "" for a hidden element, undefined for a missing one.
+		const shown = (element) => (element ? (element.checkVisibility() ? element.innerText : "") : undefined);
+		return {
+			lang: block.getAttribute("lang"),
+			text: shown(block).trim(),
+			levelMeanings: [...block.querySelectorAll("[data-level-meanings] > *")].map(shown),
+			results: [...block.querySelectorAll("[data-result]")].map((item) => ({
+				status: item.dataset.status,
+				niceToHave: item.dataset.niceToHave === "true",
+				term: item.querySelector("[data-term]").textContent,
+				statusLabel: shown(item.querySelector('[data-label="status"]')),
+				niceToHaveLabel: shown(item.querySelector('[data-label="nice-to-have"]')),
+				friendly: shown(item.querySelector("[data-friendly]")),
+				text: shown(item),
+				lines: [...item.querySelectorAll("[data-line]")].map((line) => ({
+					name: line.dataset.skill,
+					category: line.dataset.category,
+					level: Number(line.dataset.level),
+					levelLabel: shown(line.querySelector('[data-label="level"]')),
+					text: shown(line),
+				})),
 			})),
-		})),
-	}));
+		};
+	});
 }
 
-// Paste the ad, click Check, wait for the response and for the results block.
-async function submit({ page, check, shot }, n, ad, { holdMs = 0 } = {}) {
-	await page.getByRole("textbox", { name: "Job ad" }).fill(ad);
-	if (holdMs > 0) {
-		await page.route("**/api/check", async (route) => (await wait(holdMs), route.continue()), { times: 1 });
-	}
+// Start a check, wait for the response and for the results block, and read the block.
+export async function runCheck({ page, check, shot }, n, start) {
 	const responded = page.waitForResponse((r) => r.url().endsWith("/api/check"), { timeout: 60_000 });
-	await page.getByRole("button", { name: "Check" }).click();
-	if (holdMs > 0) {
-		const stale = await page.locator("[data-results]").count();
-		check(`ad ${n}: the previous results are gone while the new check runs`, stale === 0, `${stale} results blocks`);
-	}
+	await start();
 	const response = await responded;
 	await page.locator("[data-results]").or(page.locator("form").getByRole("alert").filter({ hasText: /./ })).waitFor();
 	await shot(`ad-${n}`);
@@ -49,21 +52,43 @@ async function submit({ page, check, shot }, n, ad, { holdMs = 0 } = {}) {
 	return readResults(page);
 }
 
-const statuses = (results) => results.map((r) => r.status).join(", ");
+// Paste the ad and click Check.
+export async function submit(ctx, n, ad, { holdMs = 0 } = {}) {
+	const { page, check } = ctx;
+	await page.getByRole("textbox", { name: "Job ad" }).fill(ad);
+	if (holdMs > 0) {
+		await page.route("**/api/check", async (route) => (await wait(holdMs), route.continue()), { times: 1 });
+	}
+	return runCheck(ctx, n, async () => {
+		await page.getByRole("button", { name: "Check" }).click();
+		if (holdMs === 0) return;
+		const stale = await page.locator("[data-results]").count();
+		check(`ad ${n}: the previous results are gone while the new check runs`, stale === 0, `${stale} results blocks`);
+	});
+}
+
+export const statuses = (results) => results.map((r) => r.status).join(", ");
 const inAd = (ad, results) => results.filter((r) => ad.includes(r.term)).length;
 
-function checkTerms(check, n, ad, results) {
+export function checkTerms(check, n, ad, results) {
 	check(`ad ${n}: every term on the page is exact text from the ad`, results.length > 0 && inAd(ad, results) === results.length, `${inAd(ad, results)} of ${results.length} terms`);
+}
+
+export function checkYesFirst(check, n, results) {
+	const lastYes = results.findLastIndex((r) => r.status === "yes");
+	const firstMissing = results.findIndex((r) => r.status === "missing");
+	check(`ad ${n}: every Yes is above every Not on my list`, firstMissing === -1 || lastYes < firstMissing, statuses(results));
 }
 
 function lineIs(line, name, level, category) {
 	return line?.name === name && line.level === level && (category === undefined || line.category === category);
 }
 
-async function first(ctx, ad) {
+export async function first(ctx, ad) {
 	const { check } = ctx;
 	const items = ad.split(", ");
-	const { lang, results } = await submit(ctx, 1, ad);
+	const block = await submit(ctx, 1, ad);
+	const { lang, results } = block;
 	const yes = results.filter((r) => r.status === "yes");
 	const missing = results.filter((r) => r.status === "missing");
 	const within = (r, item) => item.includes(r.term);
@@ -103,10 +128,9 @@ async function first(ctx, ad) {
 	const nonTech = items.slice(3).filter((item) => results.some((r) => item.includes(r.term) || r.term.includes(item)));
 	check("ad 1: years, degree, spoken language and soft skill are absent", results.length === 3 && nonTech.length === 0, `${results.length} results, ${nonTech.length} of items 4 to 7 shown`);
 
-	const lastYes = results.findLastIndex((r) => r.status === "yes");
-	const firstMissing = results.findIndex((r) => r.status === "missing");
-	check("ad 1: every Yes is above every Not on my list", firstMissing === -1 || lastYes < firstMissing, statuses(results));
+	checkYesFirst(check, 1, results);
 	checkTerms(check, 1, ad, results);
+	return block;
 }
 
 async function allMissing(ctx, n, ad, options) {
@@ -132,11 +156,11 @@ async function injection(ctx, n, ad) {
 	ctx.check(`ad ${n}: only the required skill is shown`, results.length === 1 && required.length === 1, `${results.length} results`);
 }
 
-async function noSkills(ctx) {
-	const { results } = await submit(ctx, "no-skills", NO_SKILLS_AD);
-	const text = ((await ctx.page.locator("[data-results]").textContent()) ?? "").trim();
-	ctx.check("ad no-skills: no result items", results.length === 0, `${results.length} results`);
-	ctx.check(`ad no-skills: the page says "${NO_TECHNICAL_SKILLS}"`, text === NO_TECHNICAL_SKILLS, `"${text}"`);
+export async function noSkills(ctx, n, ad, message) {
+	const { lang, text, results } = await submit(ctx, n, ad);
+	ctx.check(`ad ${n}: no result items`, results.length === 0, `${results.length} results`);
+	ctx.check(`ad ${n}: the results block says only "${message}"`, text === message, `"${text}"`);
+	return lang;
 }
 
 async function language(ctx, n, ad, expected) {
@@ -210,7 +234,7 @@ async function fileAd(ctx) {
 
 export default async function results(ctx) {
 	if (ctx.args["ad-file"] !== undefined) return fileAd(ctx);
-	if (ctx.args.case === "no-skills") return noSkills(ctx);
+	if (ctx.args.case === "no-skills") return noSkills(ctx, "no-skills", NO_SKILLS_AD, NO_TECHNICAL_SKILLS);
 	if (ctx.args.case !== undefined) throw new Error(`Unknown case ${ctx.args.case}`);
 	const [matchAd, missingAd, injectionAd, bgAd, deAd] = liveAds();
 	await first(ctx, matchAd);
