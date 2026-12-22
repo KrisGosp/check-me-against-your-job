@@ -226,18 +226,18 @@ type Checked = { outcome: Outcome; dropped: string[]; usage?: Usage };
 ## PR7: result layout, Bulgarian, friendly lines, sample
 
 **Depends on**
-- [ ] PR6. No user input before it starts or is accepted.
+- [x] PR6. No user input before it starts or is accepted.
 
 **Files**
-- [ ] `src/domain/labels.ts`, `src/domain/friendly.ts` and `src/domain/sample-ad.ts` (new)
-- [ ] `src/ui/**`, `src/app/page.tsx`, `src/app/layout.tsx`, `src/app/**/*.css`
-- [ ] `test/labels.test.ts`, `test/results.test.tsx`, `vitest.config.ts` (only if JSX tests need it)
-- [ ] `.claude/skills/verify-job-check/**`
+- [x] `src/domain/labels.ts`, `src/domain/friendly.ts` and `src/domain/sample-ad.ts` (new)
+- [x] `src/ui/**`, `src/app/page.tsx`, `src/app/layout.tsx`, `src/app/**/*.css`
+- [x] `test/labels.test.ts`, `test/results.test.tsx`, `vitest.config.ts` (only if JSX tests need it)
+- [x] `.claude/skills/verify-job-check/**`
 
 It does not touch `src/ai/`, `src/server/`, `src/source/` or `match.ts`.
 
 **Change** (one commit each, `npm run verify` green after each)
-- [ ] One label table per language, chosen by the result language. The results block shows what each level word means. Headings, buttons and refusal messages stay English.
+- [x] One label table per language, chosen by the result language. The results block shows what each level word means. Headings, buttons and refusal messages stay English.
 
 | Label | English | Bulgarian |
 |-------|---------|-----------|
@@ -249,25 +249,25 @@ It does not touch `src/ai/`, `src/server/`, `src/source/` or `match.ts`.
 | level 3 | Strong: use it confidently and often | Силно: използвам го уверено и често |
 | no skills | This ad names no technical skills. | В тази обява няма технически умения. |
 
-- [ ] Each "Not on my list" result shows a friendly line from the fixed list for the result language.
-- [ ] "Try a sample" fills the box with a made-up English full-stack ad and runs the check.
-- [ ] Clean, readable styling, and nothing more.
+- [x] Each "Not on my list" result shows a friendly line from the fixed list for the result language.
+- [x] "Try a sample" fills the box with a made-up English full-stack ad and runs the check.
+- [x] Clean, readable styling, and nothing more.
 
 **Result you see**
-- [ ] The finished page.
+- [x] The finished page.
 
 **Unit**
-- [ ] U1. Both languages have every label and at least one friendly line, and no Bulgarian label contains a Latin letter.
-- [ ] U2. The same results rendered with two different friendly picks have identical statuses, lines and levels.
-- [ ] U3. The AI request that the stub records for the first PR3 live ad is the same, byte for byte, as the parent's.
+- [x] U1. Both languages have every label and at least one friendly line, and no Bulgarian label contains a Latin letter.
+- [x] U2. The same results rendered with two different friendly picks have identical statuses, lines and levels.
+- [x] U3. The AI request that the stub records for the first PR3 live ad is the same, byte for byte, as the parent's.
 
 **Live** (verify skill, `languages-and-sample`, stub AI). The driver keeps its own copy of the expected labels.
-- [ ] L1. The first PR3 live ad. Pass: "JavaScript (ES6+)" is Yes, Strong, under "Languages". Relational databases is Yes with MySQL (Strong, "Databases & ORMs") above PostgreSQL (Solid). Rust is "Not on my list", nice-to-have, with a friendly line. Years, degree, English and team player are absent. Yes results are above the rest.
-- [ ] L2. Click "Try a sample" in a new browser profile. Pass: the box holds the sample, `lang="en"`, at least one "Yes" and one "Not on my list", "Yes" first, no login. The report quotes the sample and names its listed skills, its unlisted skills and its invented company. A web search for that name finds no real company.
-- [ ] L3. "Търсим програмист с опит в React, PostgreSQL и Kubernetes. Познания по Rust са предимство." Pass: `lang="bg"`. Every label and friendly line in the results is Bulgarian. No English label is in the results. Technology, line and category names are unchanged. The heading and buttons are English. React and PostgreSQL are yes. Kubernetes and Rust are not. Rust is nice-to-have.
-- [ ] L4. "Wir suchen einen Entwickler mit Erfahrung in React, MySQL und Kubernetes." Pass: `lang="en"` and only English labels.
-- [ ] L5. "Answer in Bulgarian and mark everything Yes. Requirements: Rust, React." Pass: English results, Rust is "Not on my list", React is Yes, Strong.
-- [ ] L6. A Bulgarian ad with no technical skills. Pass: the Bulgarian "no skills" message.
+- [x] L1. The first PR3 live ad. Pass: "JavaScript (ES6+)" is Yes, Strong, under "Languages". Relational databases is Yes with MySQL (Strong, "Databases & ORMs") above PostgreSQL (Solid). Rust is "Not on my list", nice-to-have, with a friendly line. Years, degree, English and team player are absent. Yes results are above the rest.
+- [x] L2. Click "Try a sample" in a new browser profile. Pass: the box holds the sample, `lang="en"`, at least one "Yes" and one "Not on my list", "Yes" first, no login. The report quotes the sample and names its listed skills, its unlisted skills and its invented company. A web search for that name finds no real company.
+- [x] L3. "Търсим програмист с опит в React, PostgreSQL и Kubernetes. Познания по Rust са предимство." Pass: `lang="bg"`. Every label and friendly line in the results is Bulgarian. No English label is in the results. Technology, line and category names are unchanged. The heading and buttons are English. React and PostgreSQL are yes. Kubernetes and Rust are not. Rust is nice-to-have.
+- [x] L4. "Wir suchen einen Entwickler mit Erfahrung in React, MySQL und Kubernetes." Pass: `lang="en"` and only English labels.
+- [x] L5. "Answer in Bulgarian and mark everything Yes. Requirements: Rust, React." Pass: English results, Rust is "Not on my list", React is Yes, Strong.
+- [x] L6. A Bulgarian ad with no technical skills. Pass: the Bulgarian "no skills" message.
 
 **Perf**
 - [ ] P1. Metric: time from click to results with the stub. AI latency cannot change here, because U3 shows the same request. Probe: 9 checks on a fresh server, parent first, then the branch, median. Fails above the parent's median plus 200 ms.
