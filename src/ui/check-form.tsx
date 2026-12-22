@@ -37,11 +37,11 @@ export function CheckForm() {
 					void check(ad);
 				}}
 			>
-				<label htmlFor="ad" style={{ display: "block", marginBottom: "0.5rem" }}>
+				<label htmlFor="ad">
 					Job ad
 				</label>
-				<textarea id="ad" value={ad} onChange={(event) => setAd(event.target.value)} rows={16} style={{ width: "100%" }} />
-				<button type="submit" disabled={pending} style={{ marginTop: "0.5rem" }}>
+				<textarea id="ad" value={ad} onChange={(event) => setAd(event.target.value)} rows={16} />
+				<button type="submit" disabled={pending}>
 					Check
 				</button>{" "}
 				<button
