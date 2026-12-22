@@ -57,6 +57,12 @@ try {
 			return file;
 		},
 		serverLog: () => readFileSync(join(mainCheckout(), server.log), "utf8"),
+		aiRequests: () =>
+			server.stub &&
+			readFileSync(join(mainCheckout(), server.stub.requests), "utf8")
+				.split("\n")
+				.filter(Boolean)
+				.map((line) => JSON.parse(line)),
 	};
 	try {
 		await feature(ctx);
@@ -70,7 +76,9 @@ try {
 	writeJson(join(dir, "responses.json"), responses);
 }
 
-const ok = writeResult(dir, `${label} on ${server.url} (${server.mode}, run ${id})`, predicates, {
+const ai = server.stub ? "stub AI" : "real AI";
+const ok = writeResult(dir, `${label} on ${server.url} (${server.mode}, ${ai}, run ${id})`, predicates, {
+	ai,
 	browser: channel,
 	commit: server.commit,
 	worktree: server.worktree,

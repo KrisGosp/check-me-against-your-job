@@ -18,6 +18,12 @@ check(
 	`port ${server.port} listener pid ${listener ?? "none"}`,
 );
 
+if (server.stub) {
+	const { pid, port } = server.stub;
+	const owner = listenerPid(port);
+	check("stub AI is alive and owns its port", isAlive(pid) && owner === pid, `pid ${pid}, port ${port} listener pid ${owner ?? "none"}`);
+}
+
 try {
 	const response = await fetch(server.url, { signal: AbortSignal.timeout(15_000) });
 	const html = await response.text();

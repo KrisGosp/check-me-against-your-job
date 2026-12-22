@@ -1,12 +1,12 @@
 // limits: the length refusal and the hourly rate refusal, driven through the page.
 // Cases: --case long, --case rate, or no --case for long then rate on the same server.
-// rate makes 10 real AI calls.
+// rate makes 10 AI calls. On the stub AI, both cases also check the number of AI requests.
+import { SHORT_AD } from "../scripts/stub-answers.mjs";
 
 const TOO_LONG = "This ad is too long. Paste at most 10,000 characters.";
 const RATE_LIMITED = "You have used all 10 checks for this hour. Try again later.";
 
 const LONG_AD = "Wanted: someone who builds tidy web pages and writes clear notes. ".repeat(200).slice(0, 10_001);
-const SHORT_AD = "Small made-up team seeks a developer who enjoys TypeScript and tidy tests.";
 
 async function until(test, timeoutMs = 60_000) {
 	const deadline = Date.now() + timeoutMs;
@@ -18,7 +18,7 @@ async function until(test, timeoutMs = 60_000) {
 }
 
 // Click Check and return the API response status and the message the page shows after it settles.
-async function submit(page) {
+export async function submit(page) {
 	const button = page.getByRole("button", { name: "Check" });
 	const [response] = await Promise.all([
 		page.waitForResponse((r) => r.url().endsWith("/api/check"), { timeout: 60_000 }),
@@ -32,7 +32,8 @@ async function submit(page) {
 	};
 }
 
-async function long({ page, check, shot }) {
+async function long({ page, check, shot, aiRequests }) {
+	const before = aiRequests()?.length;
 	const box = page.getByRole("textbox", { name: "Job ad" });
 	await box.click();
 	await page.evaluate((text) => navigator.clipboard.writeText(text), LONG_AD);
@@ -49,9 +50,14 @@ async function long({ page, check, shot }) {
 	await shot("long-refused");
 	check("long: the length message shows", message === TOO_LONG, `"${message}"`);
 	check("long: the route answers 400", status === 400, `HTTP ${status}`);
+	if (before !== undefined) {
+		const made = aiRequests().length - before;
+		check("long: no AI request was made", made === 0, `${made} AI requests`);
+	}
 }
 
-async function rate({ page, check, shot }) {
+async function rate({ page, check, shot, aiRequests }) {
+	const before = aiRequests()?.length;
 	const box = page.getByRole("textbox", { name: "Job ad" });
 	for (let i = 1; i <= 11; i++) {
 		await box.fill(SHORT_AD);
@@ -61,6 +67,10 @@ async function rate({ page, check, shot }) {
 			check(`rate: submission ${i} shows results and no alert`, status === 200 && message === "" && results === 1, `"${message}" HTTP ${status}, ${results} results blocks`);
 		} else {
 			check(`rate: submission ${i} shows "${RATE_LIMITED}"`, message === RATE_LIMITED && status === 429 && results === 0, `"${message}" HTTP ${status}`);
+		}
+		if (before !== undefined && i >= 10) {
+			const made = aiRequests().length - before;
+			check(`rate: ${i} submissions made exactly 10 AI requests`, made === 10, `${made} AI requests`);
 		}
 	}
 }

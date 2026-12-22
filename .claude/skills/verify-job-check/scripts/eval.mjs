@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs, stamp, targetCheckout, verifyRoot, writeResult } from "./lib.mjs";
+import { stubEnv } from "./stub-ai.mjs";
 
 const args = parseArgs();
 const checkout = targetCheckout(args.cwd);
@@ -23,5 +24,7 @@ const details = /^details: (.+)$/m.exec(run.stdout)?.[1];
 if (details) copyFileSync(resolve(checkout, details), join(dir, "details.json"));
 if (!args.probes) predicates.push({ name: "details file saved", pass: Boolean(details), detail: details ? "details.json" : "no details line" });
 
+const onStub = process.env.ANTHROPIC_API_KEY === stubEnv("").ANTHROPIC_API_KEY;
+const ai = args.check ? "no AI" : onStub ? "stub AI" : "real AI";
 console.log(`evidence: .verify/${id}/eval/`);
-process.exit(writeResult(dir, command, predicates, { checkout }) ? 0 : 1);
+process.exit(writeResult(dir, `${command} (${ai})`, predicates, { ai, checkout }) ? 0 : 1);

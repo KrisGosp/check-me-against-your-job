@@ -3,8 +3,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { mainCheckout } from "../scripts/lib.mjs";
-
-const SHORT_AD = "Small made-up team seeks a developer who enjoys TypeScript and tidy tests.";
+import { SHORT_AD } from "../scripts/stub-answers.mjs";
 
 export default async function settings({ page, server, args, check, shot, serverLog }) {
 	if (typeof args.expect !== "string") throw new Error("--expect <text> is required");
