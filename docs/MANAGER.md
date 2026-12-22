@@ -30,6 +30,16 @@ From plan review 1 of the new plan. They override `PLAN.md` where the two differ
 - Hand out in the order PR5, PR6, PR7, PR8, PR9, each after the one before is merged.
 - The lead opens the GitHub PR and does not merge it. The manager merges.
 
+**Fewer tests** (the user asked for this on 2026-12-22; it overrides the boxes of PR6 to PR9 and applies to leads and reviewers)
+- Write only the tests that the PR's unit boxes name. Add no others.
+- While working, run only the tests a change affects. Run the full `npm run verify` once, on the final commit, not after each commit.
+- Run each remaining box once, on the final commit. Rerun a box only after a failure or a change that affects it. This replaces every "three times", "three runs" and "10 runs" in the plan.
+- Skip these boxes: PR6 L4, P1, P2. PR7 P1. PR8 L4, P1. PR9 P1 is one check on the production domain, under 30 s, with no baseline.
+- PR8 L1 is one full eval run, which is what `docs/PROJECT.md` asks for. P2 and P3 are read from that run.
+- A skipped box stays unticked and the report says 'skipped, user decision'. It is not a failed box and does not make a verdict INCONCLUSIVE.
+- The manager's reviewer runs `npm run verify` once and at most two live boxes, the ones closest to the PR's goal. It checks the other boxes from the evidence in the report.
+- Not reduced: everything under Must fix in `docs/PROJECT.md`, and PR9 L1, L2, L3 and the rollback.
+
 **PR6**
 1. L3 checks the request with the ad text cut out, and matches whole words only, for absent skill lines, aliases and tone words. The byte comparison stays in U7.
 2. The L3 driver does not name the two source files. It gets their paths as flags, as `results.mjs --source` does.
@@ -188,3 +198,5 @@ One line per event: plan approved, verdict for a PR, fix round opened, cut.
 - 2026-12-22: PR5 VERIFIED. Head 03599d8, checked against main f0398fe. A fresh reviewer reran every box (U1, U2, L1 to L4, P1) in its own clone, all passed, no blocking findings, 7 MINOR logged. `npm run verify` median 8.45 s against the 60 s limit.
 - 2026-12-22: PR5 merged (GitHub PR #5, merge commit ff909cc). Nothing landed on main in between, and main is identical to the reviewed head. PR5 has no post-merge boxes.
 - 2026-12-22: PR6 handed out (auto). It needs no key, no ads and no other input. PR7 needs none either; PR8 is where the missing inputs stop the work.
+- 2026-12-22: the PR6 lead was cut off by the usage limit at 20:54, before it wrote a report. This is not an error stop. Its work is in the worktree `../check-me-against-your-job-pr6`, branch `pr6/alias-matching`, head edb2762, clean, 5 commits, not pushed. Hand PR6 out again to a fresh lead that continues in that worktree and does not start over.
+- 2026-12-22: the user asked to continue with fewer tests. Recorded under Conditions, 'Fewer tests'. Put it into every hand-out and every reviewer brief from PR6 on.
