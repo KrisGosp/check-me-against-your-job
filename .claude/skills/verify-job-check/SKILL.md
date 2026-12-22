@@ -58,7 +58,7 @@ Features today, with the launch mode each uses:
 
 Each drive writes `.verify/<run-id>/<feature>[-<case>]-<timestamp>/` with numbered screenshots of each action and its result, `aria.txt` (ARIA snapshot of the final page), `responses.json` (status and body of each `/api/` response), and `result.json` plus `result.md` with PASS or FAIL per predicate. The run folder keeps `server.json`, `server.log`, `build.log`, `doctor/`, and `cleanup.json`. `.verify/` is gitignored.
 
-Proof standards: drive the real page as a user does (paste, click), not the route alone, unless the box is a perf probe. Capture the action and the resulting state. Pair what the page shows with the route's status and body. Use made-up ad text only, never a real ad or ad name. The `results` feature is the one exception: it reads the PR3 live ads from `docs/PLAN.md` at run time, or one real ad from `--ad-file` outside the repo, and prints only skill names and counts. The eval is the other exception: it reads the real ads in `ADS_DIR` and prints each only as a label.
+Proof standards: drive the real page as a user does (paste, click), not the route alone, unless the box is a perf probe. Capture the action and the resulting state. Pair what the page shows with the route's status and body. Use made-up ad text only, never a real ad or ad name. The `results` feature checks the five made-up ads in `scripts/live-ads.mjs`. With `--ad-file` it is the one exception: it reads one real ad outside the repo, and prints only skill names and counts. The eval is the other exception: it reads the real ads in `ADS_DIR` and prints each only as a label.
 
 ## Cleanup
 

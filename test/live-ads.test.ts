@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import { liveAds } from "../scripts/live-ads.mjs";
 
 describe("liveAds", () => {
-	it("reads the five PR3 results ads from docs/PLAN.md", () => {
+	it("gives five distinct ads, one of them in Bulgarian", () => {
 		const ads = liveAds();
-		expect(ads).toHaveLength(5);
-		for (const ad of ads) expect(ad.length).toBeGreaterThan(0);
+		expect(new Set(ads).size).toBe(5);
+		for (const ad of ads) expect(ad.trim()).not.toBe("");
+		expect(ads.filter((ad) => /\p{Script=Cyrillic}/u.test(ad))).toHaveLength(1);
 	});
 });

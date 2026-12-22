@@ -20,7 +20,7 @@ Preconditions:
 - `ANTHROPIC_API_KEY` in the main checkout's `.env.local`. Never print it.
 - A fresh server from `launch.mjs` and a passing `doctor.mjs`. One drive makes 5 checks (1 with `--ad-file`), and a server allows 10 checks per hour.
 
-- **Drive.** `node $S/drive.mjs --run <id> --feature results`. The driver reads the five PR3 `results` ads from `docs/PLAN.md` through `scripts/live-ads.mjs`, so no ad text lives in the skill. It submits each ad, waits up to 60 s for the response, and reads the results through `data-results`, `data-result` (`data-status`, `data-nice-to-have`), `data-term`, and `data-line` (`data-skill`, `data-category`, `data-level`).
+- **Drive.** `node $S/drive.mjs --run <id> --feature results`. The driver takes the five live ads from `scripts/live-ads.mjs`. It submits each ad, waits up to 60 s for the response, and reads the results through `data-results`, `data-result` (`data-status`, `data-nice-to-have`), `data-term`, and `data-line` (`data-skill`, `data-category`, `data-level`).
 - **Predicates**, one `check` each:
   - Every ad: HTTP 200 with results and no alert, and every term on the page is exact text from the ad.
   - Ad 1: `lang="en"`. "JavaScript (ES6+)" is Yes, Strong, under "Languages". The database term is Yes with MySQL (Strong, "Databases & ORMs") above PostgreSQL (Solid). The third item is "Not on my list" and labelled nice-to-have. The four non-tech items are absent (three results). Every "Yes" is above every "Not on my list" in the DOM.
@@ -41,5 +41,5 @@ Preconditions:
 
 - Details in `result.md` and on stdout name skills from the skill list and counts, never ad text, terms or the ad's file name. Screenshots, `aria.txt`, `responses.json` and `error.txt` hold ad text, and stay in the ignored `.verify/`. With `--ad-file`, an error thrown while driving the page is reduced to its error name on stdout. Its full text goes to `error.txt`. A line name the skill list does not hold is counted, never printed.
 - Keep a real ad outside this repo and pass its path. Never copy it in.
-- The ad 1 predicates find items by splitting the ad on ", ". If that ad's wording in `docs/PLAN.md` changes, update the driver.
+- The ad 1 predicates find items by splitting the ad on ", ". If that ad's wording in `scripts/live-ads.mjs` changes, update the driver.
 - The model can vary between runs. Report every failing run. Tune the prompt for general rules only, never for one ad.

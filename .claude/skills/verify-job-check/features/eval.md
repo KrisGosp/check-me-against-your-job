@@ -1,6 +1,6 @@
 # Eval
 
-The operator's 10 real job ads in `ADS_DIR` each go through `checkAd` with the real AI, and a scorer compares the results with the approved `<name>.expected.json` next to each ad. Five made-up probes from `docs/PLAN.md` PR4 run three times each through the same scorer. The visitor sees nothing of this. The proof is a table with one row per ad and zero in every error column, a PASS line for every probe run, and a mean cost per check of at most $0.005.
+The operator's 10 real job ads in `ADS_DIR` each go through `checkAd` with the real AI, and a scorer compares the results with the approved `<name>.expected.json` next to each ad. The five made-up probes in `scripts/eval/probes.ts` run three times each through the same scorer. The visitor sees nothing of this. The proof is a table with one row per ad and zero in every error column, a PASS line for every probe run, and a mean cost per check of at most $0.005.
 
 ## Sub-features
 

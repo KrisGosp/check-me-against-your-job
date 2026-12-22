@@ -1,5 +1,5 @@
-// results: the five PR3 live ads, pasted into the page, checked by the real AI.
-// The ads come from docs/PLAN.md at run time. Details name skills and counts only, never ad text or terms.
+// results: the five ads in scripts/live-ads.mjs, pasted into the page, checked by the AI.
+// Details name skills and counts only, never ad text or terms.
 // With --ad-file <path> --source <skill list>, it checks that one ad instead (one AI call).
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
