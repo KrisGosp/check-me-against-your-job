@@ -4,33 +4,59 @@ Owner: manager. Nobody else edits this file.
 
 ## Schedule
 
-Estimates are the manager's own, with 20-30% buffer.
+The plan is `docs/PLAN.md` from 2026-12-22. PR numbers from PR5 on are the new plan's. Older rows and log lines that say PR5 or PR6 mean the old plan: old PR4 is now PR6 and PR8, old PR5 is PR7, old PR6 is PR9.
+
+Estimates are the manager's own, with about 25% buffer. They are session time, based on what PR1 and PR3 took by commit times. They leave out fix rounds and waiting for the user.
 
 | PR | Goal | Estimate (with buffer) | Actual | Verdict |
 |----|------|------------------------|--------|---------|
 | PR1 | Foundation: folders, lint boundaries, tests, `npm run verify` | 2 h | about 0.7 h, fix round included (commit times) | VERIFIED (after fix round 1) |
 | PR2 | Page, route, input limits, verify skill | 3 h | not measured (3 fix rounds) | VERIFIED (after fix round 3) |
 | PR3 | A pasted ad gets checked results | 3.5 h | at least 0.8 h, fix round included (commit times, start unknown) | VERIFIED (after fix round 1) |
-| PR4 | The 10 ads pass (includes correcting the expected files) | 5 h | not measured (two rounds and fix round 1) | NOT VERIFIED, merged on 2026-12-16 with the eval failing. To be redone under the new plan |
-| PR5 | Result layout, Bulgarian, friendly lines, sample | 2.5 h | | |
-| PR6 | Public Vercel URL | 2 h | | |
+| PR4 | The 10 ads pass, old design | 5 h | not measured (two rounds and fix round 1) | NOT VERIFIED, merged on 2026-12-16 with the eval failing. Superseded by PR6 and PR8 |
+| PR5 | The checks run on macOS, and without an API key | 1 h | | |
+| PR6 | Code matches terms through the alias file | 2 h | | |
+| PR7 | Result layout, Bulgarian, friendly lines, sample | 1.25 h | | |
+| PR8 | The 10 ads pass with the real AI | 2.5 h | | |
+| PR9 | Public Vercel URL | 1.5 h | | |
 
-**This schedule belongs to the old plan.** Re-estimate PR4 to PR6 when the new plan is reviewed. Deadline: 10 January 2027.
+Total 8.25 h of sessions, plus about 2 h of the user's own time (approve the aliases, copy the inputs, set up Vercel). About 27 h are available until the deadline, 10 January 2027. It fits, and nothing moves to the later list. The real risk is waiting: PR8 needs its inputs by 2 January.
 
-Old plan: total 18 h, buffer included. Available: 20 h (8 to 22 December, about 10 h a week). Nothing moved to the later list. The 2 h left is all the room for fix rounds beyond the buffer.
+## Conditions
 
-## Approval conditions
+From plan review 1 of the new plan. They override `PLAN.md` where the two differ. Put each one into the hand-out of its PR.
 
-These were set for the old plan, which is no longer approved (see the log, 2026-12-22). Check each one against the new plan at plan review and keep those that still apply.
+**Every PR**
+- Hand out in the order PR5, PR6, PR7, PR8, PR9, each after the one before is merged.
+- The lead opens the GitHub PR and does not merge it. The manager merges.
 
-The plan is approved as written, with these. They override `PLAN.md` where the two differ.
+**PR6**
+1. L3 checks the request with the ad text cut out, and matches whole words only, for absent skill lines, aliases and tone words. The byte comparison stays in U7.
+2. The L3 driver does not name the two source files. It gets their paths as flags, as `results.mjs --source` does.
+3. The prompt rules that are kept contain "REST API" and "CI/CD". Reword them in `extractor.ts`. Do not drop an alias to make U7 pass.
+4. Adapt `scripts/measure.ts` and `scripts/eval/**` in the same commit that replaces the matcher, so `npm run verify` stays green after each commit.
+5. Probes 6 and 7 check the exact set of shown terms. A unit test shows that "TypeScript" maps to its line.
 
-1. **PR4 before PR5, never in parallel.** Hand out PR5 only after PR4 is VERIFIED and merged. PR5 branches from `main` with PR4 in it.
-2. **PR6 is handed out with the command below**, which adds the preview pass condition, the protection bypass and the rollback step. Before handing it out, check that `VERCEL_AUTOMATION_BYPASS_SECRET` is in `.env.local`.
+**PR8**
+1. Add the seconds column first and use it for the parent's baseline run as well.
+2. Tests may change when an approved alias requires it. Report a bug in `match.ts` or `text.ts` to the manager, do not tune around it.
+3. For the stop rule, "the same kind of error" means the same cause and the same term, counted with the trial aliases applied.
 
-```
-/pstack:poteto-mode Goal: the public Vercel URL checks an ad with no login. Do PR6 from docs/PLAN.md. The bar is its verification boxes, with these three additions. (1) The preview box passes only if, on the preview deployment, "Try a sample" gives at least one "Yes" and at least one "Not on my list" with "Yes" first, and the "JS, relational databases" ad passes the PR3 and PR5 predicates. Do not merge until it passes; a login page is a fail, not a skip. (2) To get past preview protection, use Vercel's Protection Bypass for Automation: send VERCEL_AUTOMATION_BYPASS_SECRET from .env.local in the x-vercel-protection-bypass header. Never commit, print or log it. (3) If the post-merge production box fails, roll production back to the previous deployment in Vercel at once, then run the same box on the rolled-back URL, report both results and stop. If that fails too, tell the operator so they can decide whether to take the URL down. Out of scope: accounts, a database or counter store, a CV source, non-tech checks, Bulgarian page text, fetching an ad from a link. Delegate the coding to subagents. Tick your PR's boxes in docs/PLAN.md as they pass. Write your reply to docs/reports/PR6.md when done.
-```
+**PR9**
+1. If the user decides to go on under PR8's stop rule, PR8 is merged with the approved alias file before the repo is imported into Vercel.
+2. If the preview needs a change to `next.config.ts` or `package.json`, make it, change nothing under `src/`, and name it in the report.
+
+## Needed from the user
+
+| What | Before |
+|------|--------|
+| `.env.local` on the Mac with `ANTHROPIC_API_KEY` and `ADS_DIR`, the 10 ads and their expected files | PR8 starts, by 2 January at the latest |
+| Approve or correct `docs/skill_aliases.json` (drafted in PR6), and say whether MySQL and PostgreSQL also prove "SQL" | PR8 is accepted |
+| Vercel: import, API key, production domain, bypass secret in `.env.local`, CLI login. Import only after PR8 is merged | PR9 starts |
+
+## Look at when done
+
+- The wording of the Bulgarian labels (PR7).
 
 ## Issue list
 
@@ -87,6 +113,8 @@ Found but not fixed. Revisit after the MVP.
 
 ## For the plan review
 
+Settled: the table "Open MINOR items" in the new `PLAN.md` says where each one went. Kept as history, with the old plan's PR numbers.
+
 MINOR findings from plan review 2. There is no further plan run, so add each to the hand-out of the PR named here: PR1 gets 2, 3, 13. PR3 gets 1, 4, 9. PR4 gets 5, 6, 11, 12. PR5 gets 7, 8. PR6 gets 14. Item 11 also holds for every PR. Item 10 is settled: the user confirmed that terms stay as the ad wrote them.
 
 1. No PR3 box checks that Yes results are above the rest on the JS ad, and no unit test covers either sort order in `verify()`.
@@ -141,3 +169,6 @@ One line per event: plan approved, verdict for a PR, fix round opened, cut.
 - 2026-12-22: the approval of the current PLAN.md is withdrawn: its PR4 to PR6 describe the old matching design. Next step: a new plan run for the PR4 redo, PR5 and PR6 from PROJECT.md, then a plan review. PR1 to PR3 stay VERIFIED. No PR is handed out before the new plan is approved.
 - 2026-12-22: inputs missing on the Mac when checked: `.env.local`, the 10 ads and their expected files. The user was asked to copy them. Check they are in place before handing out the PR4 redo.
 - 2026-12-22: plan run handed out (auto): plan the work left (matching redesign, layout and languages, public URL) from PROJECT.md. PR1 to PR3 stay as history, PR4 is recorded as superseded, new PRs are numbered from PR5. Asked for work that needs no key or ads first, and for macOS to be covered. `.env.local` and the ads are still missing on the Mac; planning does not need them, the first PR that calls the AI does.
+- 2026-12-22: the plan run finished and pushed the new PLAN.md (PR5 to PR9).
+- 2026-12-22: plan approved. Plan review 1: PASS, no blocking findings, 10 MINOR (all written as conditions). The reviewer ran `npm ci` and `npm run verify` on a scratch copy on the Mac: exit 0, 144 tests. Old approval conditions replaced: the order is in the plan, the preview and rollback rules are in PR9.
+- 2026-12-22: PR5 handed out (auto). It needs no key, no ads and no other input.
