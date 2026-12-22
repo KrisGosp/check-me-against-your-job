@@ -132,34 +132,34 @@ type Checked = { outcome: Outcome; dropped: string[]; usage?: Usage };
 ## PR5: the checks run on macOS, and without an API key
 
 **Depends on**
-- [ ] Nothing. No user input.
+- [x] Nothing. No user input.
 
 **Files**
-- [ ] `.claude/skills/verify-job-check/**`
-- [ ] `scripts/live-ads.mjs`, `test/live-ads.test.ts`
-- [ ] Any other file under `scripts/` or `test/` only when a box below fails on macOS because of it. Name the file and the failure in the report.
+- [x] `.claude/skills/verify-job-check/**`
+- [x] `scripts/live-ads.mjs`, `test/live-ads.test.ts`
+- [x] Any other file under `scripts/` or `test/` only when a box below fails on macOS because of it. Name the file and the failure in the report.
 
 **Change**
-- [ ] `scripts/live-ads.mjs` holds the five PR3 ads itself and no longer reads this file. The skill docs stop naming `docs/PLAN.md` as their source.
-- [ ] The skill gets a stub AI. `launch.mjs --ai stub` starts it, gives the server `ANTHROPIC_BASE_URL` and a dummy key, and records its process id. It answers from a table keyed by ad text and returns HTTP 500 for an ad that is not in the table. It writes each request to `ai-requests.jsonl` in the run folder. `cleanup.mjs` stops it.
-- [ ] `with-stub.mjs <command>` runs a script such as `npm run measure` against the same stub.
-- [ ] `limits` checks the number of recorded AI requests when it runs on the stub.
+- [x] `scripts/live-ads.mjs` holds the five PR3 ads itself and no longer reads this file. The skill docs stop naming `docs/PLAN.md` as their source.
+- [x] The skill gets a stub AI. `launch.mjs --ai stub` starts it, gives the server `ANTHROPIC_BASE_URL` and a dummy key, and records its process id. It answers from a table keyed by ad text and returns HTTP 500 for an ad that is not in the table. It writes each request to `ai-requests.jsonl` in the run folder. `cleanup.mjs` stops it.
+- [x] `with-stub.mjs <command>` runs a script such as `npm run measure` against the same stub.
+- [x] `limits` checks the number of recorded AI requests when it runs on the stub.
 
 **Result you see**
-- [ ] The page works on this Mac with no `.env.local`.
+- [x] The page works on this Mac with no `.env.local`.
 
 **Unit**
-- [ ] U1. `npm ci && npm run verify` exits 0 in a new worktree on macOS. This includes the check that `.env.local` is ignored.
-- [ ] U2. `npm test` passes when the five ad lines are deleted from a scratch copy of this file.
+- [x] U1. `npm ci && npm run verify` exits 0 in a new worktree on macOS. This includes the check that `.env.local` is ignored.
+- [x] U2. `npm test` passes when the five ad lines are deleted from a scratch copy of this file.
 
 **Live** (verify skill on macOS, stub AI)
-- [ ] L1. `launch`, `doctor`, `limits` with no `--case`, `cleanup`. Pass: 10,001 characters show the length message with no AI request, checks 1 to 10 show results, the 11th shows the rate message, `ai-requests.jsonl` has exactly 10 lines, and after cleanup neither process is alive.
-- [ ] L2. `stub`: submit an ad that is not in the table. Pass: HTTP 503 and the "not available" message. This shows that the stub cannot pass a box by accident.
-- [ ] L3. `settings`: put a harmless test variable in the main checkout's `.env.local`, add the temporary log line to a worktree, and launch from there. Pass: the server log shows the value. Remove the line, the variable, and the file if this box created it.
-- [ ] L4. `eval.mjs --check` with `ADS_DIR` set to a temporary folder of 10 made-up ads, 3 in Bulgarian, with expected files. Pass: exit 0. Delete one expected file and run it again. Pass: exit 1.
+- [x] L1. `launch`, `doctor`, `limits` with no `--case`, `cleanup`. Pass: 10,001 characters show the length message with no AI request, checks 1 to 10 show results, the 11th shows the rate message, `ai-requests.jsonl` has exactly 10 lines, and after cleanup neither process is alive.
+- [x] L2. `stub`: submit an ad that is not in the table. Pass: HTTP 503 and the "not available" message. This shows that the stub cannot pass a box by accident.
+- [x] L3. `settings`: put a harmless test variable in the main checkout's `.env.local`, add the temporary log line to a worktree, and launch from there. Pass: the server log shows the value. Remove the line, the variable, and the file if this box created it.
+- [x] L4. `eval.mjs --check` with `ADS_DIR` set to a temporary folder of 10 made-up ads, 3 in Bulgarian, with expected files. Pass: exit 0. Delete one expected file and run it again. Pass: exit 1.
 
 **Perf**
-- [ ] P1. Metric: wall time of `npm run verify`. Probe: 3 runs on the parent, then 3 on the branch, median. One run at planning time took 14.6 s. Fails above 60 s.
+- [x] P1. Metric: wall time of `npm run verify`. Probe: 3 runs on the parent, then 3 on the branch, median. One run at planning time took 14.6 s. Fails above 60 s.
 
 ## PR6: code matches terms through the alias file
 
