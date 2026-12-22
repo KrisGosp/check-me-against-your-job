@@ -3,7 +3,7 @@ import type { Language, Result, Skill } from "@/domain/types";
 import { counts, errorCount, notShownMissing, parseExpected, parseMentions, scoreCheck } from "./score";
 
 const SKILLS = new Set(["SQL", "MySQL", "PostgreSQL", "MongoDB", "JavaScript", "Java", "HTML", "CSS", "React", "C", "C#", "C++"]);
-const ZERO = { missedYes: 0, falseYes: 0, wrongLines: 0, quotesNotFound: 0, termsNotInAd: 0, nonTechShown: 0, wrongNiceToHave: 0 };
+const ZERO = { missedYes: 0, falseYes: 0, wrongLines: 0, termsNotInAd: 0, nonTechShown: 0, wrongNiceToHave: 0 };
 
 const line = (name: string): Skill => ({ name, category: "Invented", level: 2 });
 const yes = (term: string, lines: string[], niceToHave = false): Result => ({
@@ -12,12 +12,12 @@ const yes = (term: string, lines: string[], niceToHave = false): Result => ({
 	niceToHave,
 	lines: lines.map(line) as [Skill, ...Skill[]],
 });
-const missing = (term: string, niceToHave = false): Result => ({ status: "missing", term, niceToHave, friendly: "" });
+const missing = (term: string, niceToHave = false): Result => ({ status: "missing", term, niceToHave });
 
-function score(ad: string, raw: unknown, results: Result[], check: { language?: Language; rejected?: string[] } = {}) {
+function score(ad: string, raw: unknown, results: Result[], check: { language?: Language; dropped?: string[] } = {}) {
 	const parsed = parseExpected(raw, ad, SKILLS);
 	if (!parsed.ok) throw new Error(parsed.problems.join("; "));
-	return scoreCheck(parsed.value, ad, { language: check.language ?? "en", results, rejected: check.rejected ?? [] });
+	return scoreCheck(parsed.value, { language: check.language ?? "en", results, dropped: check.dropped ?? [] });
 }
 
 const sqlAd = "We need SQL and Oracle. Team player.";
@@ -30,18 +30,13 @@ describe("scoreCheck", () => {
 		expect(errorCount(result)).toBe(0);
 	});
 
-	it("counts a translated term as not in the ad, not as false, and leaves missed unknown", () => {
+	it("counts a dropped term as not in the ad, and the skill it stood for as missed", () => {
 		const ad = "Търсим разработчик с опит в бази данни.";
 		const expected = { language: "bg", yes: [{ mentions: [{ name: "бази данни" }], approved: ["MySQL"] }] };
-		const result = score(ad, expected, [yes("databases", ["MySQL"])], { language: "bg" });
-		expect(counts(result)).toEqual({ ...ZERO, missedYes: "?", termsNotInAd: 1 });
-	});
-
-	it("counts a reworded term as not in the ad, not as false, and leaves missed unknown", () => {
-		const ad = "Experience with relational databases.";
-		const expected = { language: "en", yes: [{ mentions: [{ name: "relational databases" }], approved: ["MySQL"] }] };
-		const result = score(ad, expected, [yes("relational database systems", ["MySQL"])]);
-		expect(counts(result)).toEqual({ ...ZERO, missedYes: "?", termsNotInAd: 1 });
+		const result = score(ad, expected, [], { language: "bg", dropped: ["databases"] });
+		expect(counts(result)).toEqual({ ...ZERO, missedYes: 1, termsNotInAd: 1 });
+		expect(result.termsNotInAd).toEqual(["databases"]);
+		expect(errorCount(result)).toBe(2);
 	});
 
 	it("counts an unexpected Yes as false even when it quotes an approved line", () => {
@@ -85,7 +80,7 @@ describe("scoreCheck", () => {
 			],
 		};
 		expect(counts(score(ad, expected, [yes("C#", ["C#"]), yes("C++", ["C++"])]))).toEqual(ZERO);
-		expect(counts(score(ad, expected, [yes("C#", ["C#"]), yes("C++", ["C++"]), yes("C", ["C"])]))).toEqual({ ...ZERO, missedYes: "?", termsNotInAd: 1 });
+		expect(counts(score(ad, expected, [yes("C#", ["C#"]), yes("C++", ["C++"]), yes("C", ["C"])]))).toEqual({ ...ZERO, falseYes: 1 });
 		expect(parseExpected({ language: "en", yes: [{ mentions: [{ name: "C" }], approved: ["C"] }] }, ad, SKILLS).ok).toBe(false);
 	});
 
@@ -153,8 +148,9 @@ describe("scoreCheck", () => {
 		expect(counts(score(sqlAd, expected, [yes("SQL", ["MySQL"])]))).toEqual({ ...ZERO, wrongNiceToHave: 1 });
 		expect(counts(score(sqlAd, expected, [yes("SQL", ["MySQL"], true), missing("Team player")]))).toEqual({ ...ZERO, nonTechShown: 1 });
 
-		const rejected = score(sqlAd, expected, [yes("SQL", ["MySQL"], true)], { rejected: ["Made-up line"] });
-		expect(counts(rejected)).toEqual({ ...ZERO, quotesNotFound: 1 });
+		const dropped = score(sqlAd, expected, [yes("SQL", ["MySQL"], true)], { dropped: ["MariaDB"] });
+		expect(counts(dropped)).toEqual({ ...ZERO, termsNotInAd: 1 });
+		expect(errorCount(dropped)).toBe(1);
 
 		const language = score(sqlAd, expected, [yes("SQL", ["MySQL"], true)], { language: "bg" });
 		expect(counts(language)).toEqual(ZERO);

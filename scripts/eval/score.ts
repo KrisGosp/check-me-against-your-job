@@ -11,13 +11,12 @@ export type Score = {
 	missedYes: string[];
 	falseYes: Shown[];
 	wrongLines: Shown[];
-	quotesNotFound: string[];
-	termsNotInAd: Shown[];
+	termsNotInAd: string[];
 	nonTechShown: string[];
 	wrongNiceToHave: string[];
 	language: { got: Language; expected: Language };
 };
-export type Check = { language: Language; results: Result[]; rejected: string[] };
+export type Check = { language: Language; results: Result[]; dropped: string[] };
 export type MentionInput = z.input<typeof mentionSchema>;
 export type ExpectedInput = z.input<typeof expectedSchema>;
 export type Parsed<T> = { ok: true; value: T } | { ok: false; problems: string[] };
@@ -82,11 +81,10 @@ type Yes = Shown & { niceToHave: boolean };
 const isWrongFor = (yes: Yes, entry: Entry) =>
 	!yes.lines.some((line) => entry.approved.includes(line)) || yes.lines.some((line) => entry.wrong.includes(line));
 
-export function scoreCheck(expected: Expected, ad: string, check: Check): Score {
+export function scoreCheck(expected: Expected, check: Check): Score {
 	const yes: Yes[] = check.results.flatMap((result) =>
 		result.status === "yes" ? [{ term: result.term, niceToHave: result.niceToHave, lines: result.lines.map((line) => line.name) }] : [],
 	);
-	const termsNotInAd = yes.filter((result) => !findWords(ad, result.term));
 	const mentions = expected.yes.flatMap((entry) => entry.mentions.map((mention) => ({ entry, mention })));
 	const candidatesOf = (result: Yes) => mentions.flatMap((slot, index) => (matchesMention(result.term, slot.mention) ? [index] : []));
 	const errorsAgainst = (result: Yes) =>
@@ -97,7 +95,6 @@ export function scoreCheck(expected: Expected, ad: string, check: Check): Score 
 	const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 	const terms = yes
-		.filter((result) => !termsNotInAd.includes(result))
 		.map((result) => ({ result, text: comparable(result.term), errors: errorsAgainst(result), lines: result.lines.join("\n") }))
 		.sort(
 			(a, b) =>
@@ -139,8 +136,7 @@ export function scoreCheck(expected: Expected, ad: string, check: Check): Score 
 			.map((entry) => entry.mentions[0].name),
 		falseYes: terms.filter((_, term) => !matched[term]).map(({ result }) => shown(result)),
 		wrongLines: matchedTerms.filter(({ result, entries }) => entries.some((entry) => isWrongFor(result, entry))).map(({ result }) => shown(result)),
-		quotesNotFound: check.rejected,
-		termsNotInAd: termsNotInAd.map(shown),
+		termsNotInAd: check.dropped,
 		nonTechShown: check.results
 			.filter((result) => expected.nonTech.some((nonTech) => findWords(result.term, nonTech)))
 			.map((result) => result.term),
@@ -153,10 +149,9 @@ export function scoreCheck(expected: Expected, ad: string, check: Check): Score 
 
 export function counts(score: Score) {
 	return {
-		missedYes: score.termsNotInAd.length > 0 ? ("?" as const) : score.missedYes.length,
+		missedYes: score.missedYes.length,
 		falseYes: score.falseYes.length,
 		wrongLines: score.wrongLines.length,
-		quotesNotFound: score.quotesNotFound.length,
 		termsNotInAd: score.termsNotInAd.length,
 		nonTechShown: score.nonTechShown.length,
 		wrongNiceToHave: score.wrongNiceToHave.length,
@@ -168,7 +163,6 @@ export function errorCount(score: Score): number {
 		score.missedYes.length +
 		score.falseYes.length +
 		score.wrongLines.length +
-		score.quotesNotFound.length +
 		score.termsNotInAd.length +
 		score.nonTechShown.length +
 		score.wrongNiceToHave.length +

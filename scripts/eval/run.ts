@@ -105,7 +105,7 @@ function table(rows: string[][]): string {
 const languageCell = ({ got, expected }: Score["language"]) => (got === expected ? got : `${got}, expected ${expected}`);
 
 async function runAds(cases: AdCase[]) {
-	const rows = [["ad", "missed Yes", "false Yes", "wrong lines", "quotes not found", "terms not in ad", "non-tech shown", "wrong nice-to-have", "language"]];
+	const rows = [["ad", "missed Yes", "false Yes", "wrong lines", "terms not in ad", "non-tech shown", "wrong nice-to-have", "language"]];
 	for (const adCase of cases) {
 		const { label } = adCase;
 		if ("refused" in adCase) {
@@ -113,14 +113,14 @@ async function runAds(cases: AdCase[]) {
 			continue;
 		}
 		const { ad, expected } = adCase;
-		const { outcome, rejected } = await check(ad);
+		const { outcome, dropped } = await check(ad);
 		if (!outcome.ok) {
 			adDetails[label].outcome = outcome.reason;
 			problems.push(`${label}: not ok (${outcome.reason})`);
 			rows.push([label, `not ok: ${outcome.reason}`]);
 			continue;
 		}
-		const score = scoreCheck(expected, ad, { language: outcome.language, results: outcome.results, rejected });
+		const score = scoreCheck(expected, { language: outcome.language, results: outcome.results, dropped });
 		Object.assign(adDetails[label], { results: outcome.results, score });
 		const errors = errorCount(score);
 		if (errors > 0) problems.push(`${label}: ${errors} errors`);
@@ -136,8 +136,7 @@ function probeErrors(score: Score, notShown: Mention[]): string[] {
 		["missed Yes", score.missedYes],
 		["false Yes", score.falseYes.map(shown)],
 		["wrong lines", score.wrongLines.map(shown)],
-		["quotes not found", score.quotesNotFound],
-		["terms not in ad", score.termsNotInAd.map(shown)],
+		["terms not in ad", score.termsNotInAd],
 		["non-tech shown", score.nonTechShown],
 		["wrong nice-to-have", score.wrongNiceToHave],
 		["not shown as Not on my list", notShown.map((mention) => mention.name)],
@@ -153,13 +152,13 @@ async function runProbes(probes: ProbeCase[]) {
 	for (const { number, ad, expected, notOnList } of probes) {
 		for (let run = 1; run <= PROBE_RUNS; run++) {
 			const name = `probe ${number} run ${run}`;
-			const { outcome, rejected } = await check(ad);
+			const { outcome, dropped } = await check(ad);
 			if (!outcome.ok) {
 				problems.push(`${name}: not ok (${outcome.reason})`);
 				console.log(`${name}: FAIL  not ok (${outcome.reason})`);
 				continue;
 			}
-			const score = scoreCheck(expected, ad, { language: outcome.language, results: outcome.results, rejected });
+			const score = scoreCheck(expected, { language: outcome.language, results: outcome.results, dropped });
 			const errors = probeErrors(score, notShownMissing(notOnList, outcome.results));
 			if (errors.length > 0) problems.push(`${name}: ${errors.length} kinds of error`);
 			console.log(`${name}: ${errors.length > 0 ? "FAIL" : "PASS"}  ${outcome.language}  ${outcome.results.map(describeResult).join("; ") || "(no results)"}`);

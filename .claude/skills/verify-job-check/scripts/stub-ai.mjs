@@ -4,9 +4,9 @@
 import { appendFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
-import { STUB_ANSWERS } from "./stub-answers.mjs";
+import { STUB_ANSWERS, userTurn } from "./stub-answers.mjs";
 
-const ANSWERS = new Map([...STUB_ANSWERS].map(([ad, answer]) => [`<job_ad>\n${ad}\n</job_ad>`, answer]));
+const ANSWERS = new Map([...STUB_ANSWERS].map(([ad, answer]) => [userTurn(ad), answer]));
 
 export const stubEnv = (url) => ({ ANTHROPIC_BASE_URL: url, ANTHROPIC_API_KEY: "stub-key-not-real" });
 

@@ -47,7 +47,7 @@ node $S/with-stub.mjs node $S/eval.mjs --probes
 
 It starts its own stub, runs the command, and exits with the command's exit code. The request log is `.verify/<stamp>-with-stub/ai-requests.jsonl`.
 
-To add an ad, add an entry to `STUB_ANSWERS` in `scripts/stub-answers.mjs`. The key is the exact ad text. Each `term` is exact text from the ad, and each quote is a skill name exactly as in the skill list. Write what a correct AI would return, not what makes a box pass. Use made-up ads only.
+To add an ad, add an entry to `STUB_ANSWERS` in `scripts/stub-answers.mjs`. The key is the exact ad text. An answer has only the ad's language and its terms, because code finds the skill lines. Each `term` is exact text from the ad. Write what a correct AI would return, not what makes a box pass. Use made-up ads only.
 
 ## Doctor
 

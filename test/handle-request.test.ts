@@ -1,20 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { WINDOW_MS } from "@/domain/limits";
 import { createRateLimiter } from "@/domain/rate-limit";
-import type { Matcher } from "@/domain/types";
+import type { Extractor } from "@/domain/types";
 import { handleRequest, type RequestDeps } from "@/server/handle-request";
-import { parseSource } from "@/source/load";
 
 function setup() {
 	const calls: string[] = [];
-	const matcher: Matcher = async (ad) => {
+	const extractor: Extractor = async (ad) => {
 		calls.push(ad);
-		return { language: "en", claims: [], usage: { inputTokens: 0, outputTokens: 0 } };
+		return { language: "en", terms: [], usage: { inputTokens: 0, outputTokens: 0 } };
 	};
 	const clock = { now: 0 };
 	const deps: RequestDeps = {
-		matcher,
-		loadSource: () => parseSource("Tools\nHammer\t1\n"),
+		extractor,
+		loadTermIndex: () => new Map(),
 		limiter: createRateLimiter(),
 		now: () => clock.now,
 	};
@@ -32,7 +31,7 @@ describe("handleRequest", () => {
 		expect(await check(undefined)).toEqual({ ok: false, reason: "empty" });
 	});
 
-	it("accepts 10,000 characters and refuses 10,001 without calling the matcher", async () => {
+	it("accepts 10,000 characters and refuses 10,001 without calling the extractor", async () => {
 		const { calls, check } = setup();
 		expect(await check("a".repeat(10_000))).toEqual(accepted);
 		expect(await check("a".repeat(10_001))).toEqual({ ok: false, reason: "too_long" });

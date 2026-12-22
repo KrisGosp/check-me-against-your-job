@@ -6,7 +6,7 @@ import { checkAd, type CheckDeps } from "@/server/check-ad";
 export type RequestDeps = CheckDeps & { limiter: RateLimiter; now: () => number };
 
 function refused(reason: "empty" | "too_long" | "rate_limited"): Checked {
-	return { outcome: { ok: false, reason }, rejected: [] };
+	return { outcome: { ok: false, reason }, dropped: [] };
 }
 
 export async function handleRequest(body: unknown, visitor: string, deps: RequestDeps): Promise<Checked> {

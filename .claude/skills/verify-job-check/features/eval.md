@@ -4,7 +4,7 @@ The operator's 10 real job ads in `ADS_DIR` each go through `checkAd` with the A
 
 ## Sub-features
 
-- `ads`: one row per ad, labelled `ad 01` to `ad 10` in file-name order, with missed Yes, false Yes, wrong lines, quotes not found, terms not in ad, non-tech shown, wrong nice-to-have labels, and the result language. Missed Yes shows `?` when the ad has a term that is not in the ad.
+- `ads`: one row per ad, labelled `ad 01` to `ad 10` in file-name order, with missed Yes, false Yes, wrong lines, terms not in ad, non-tech shown, wrong nice-to-have labels, and the result language. "Terms not in ad" counts the terms that the AI returned and `checkAd` dropped, because the ad does not contain them. The page never shows such a term.
 - `probes`: each probe run prints PASS or FAIL with its results. A probe fails when a listed term is not shown as "Not on my list", so an empty result fails.
 - `cost`: the mean cost per check over every check of the run, from the reported token usage.
 - `check`: `--check` validates every expected file and the probes, and makes no AI call.
