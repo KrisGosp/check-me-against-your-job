@@ -75,7 +75,7 @@ Features today, with the launch mode each uses:
 | `settings` | `drive.mjs --feature settings --expect NAME=value` | start from a worktree (dev acceptable) |
 | `results` | `drive.mjs --feature results` (5 AI checks), or `--ad-file <path> --source <skill list>` (1, real AI only) | start |
 | `stub` | `drive.mjs --feature stub` | start with `--ai stub` (dev acceptable) |
-| build trace | `build-trace.mjs [--cwd <checkout>]` after `npm run build` | no server |
+| build trace | `build-trace.mjs [--cwd <checkout>] [--expect <file,file>]` after `npm run build` | no server |
 | eval | `eval.mjs [--run <id>] [--check \| --probes]` | no server |
 | perf | `perf-long-ad.mjs [--n 20] [--limit-ms 500]` | start only |
 
@@ -101,7 +101,7 @@ It kills only the recorded process trees, the server and then the stub AI if the
 | `scripts/doctor.mjs` | `node $S/doctor.mjs --run <id>` |
 | `scripts/drive.mjs` | `node $S/drive.mjs --run <id> --feature limits` |
 | `scripts/perf-long-ad.mjs` | `node $S/perf-long-ad.mjs --run <id> --n 20 --limit-ms 500` |
-| `scripts/build-trace.mjs` | `node $S/build-trace.mjs` |
+| `scripts/build-trace.mjs` | `node $S/build-trace.mjs --expect <file,file>` |
 | `scripts/eval.mjs` | `node $S/eval.mjs --run <id> --check` |
 | `scripts/cleanup.mjs` | `node $S/cleanup.mjs --run <id>` |
 | `scripts/with-stub.mjs` | `node $S/with-stub.mjs npm run measure` |

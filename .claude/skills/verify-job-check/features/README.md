@@ -34,5 +34,5 @@ Each feature file starts with an H1 title and one paragraph about the visible be
 - [Settings](./settings.md) covers a worktree server reading the main checkout's `.env.local`.
 - [Results](./results.md) covers the checked results for the five live ads in `scripts/live-ads.mjs`, or one ad from a file.
 - [Stub](./stub.md) covers the stub AI refusing an ad that is not in its table.
-- [Build trace](./build-trace.md) covers the skill list shipping with the built route. It reads a build output through `scripts/build-trace.mjs`, not the page.
+- [Build trace](./build-trace.md) covers the skill list and the alias file shipping with the built route, and no other file from `docs/`. It reads a build output through `scripts/build-trace.mjs`, not the page.
 - [Eval](./eval.md) covers the scored run over the real ads in `ADS_DIR` and the made-up probes. It runs `npm run eval` through `scripts/eval.mjs`, not the page.
