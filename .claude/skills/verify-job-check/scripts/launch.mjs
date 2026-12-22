@@ -1,14 +1,17 @@
 // Start a fresh server for one verification run and record it under .verify/<run-id>/.
-// Usage: node .claude/skills/verify-job-check/scripts/launch.mjs [--mode start|dev] [--cwd <checkout>] [--run <id>] [--no-build]
+// Usage: node .claude/skills/verify-job-check/scripts/launch.mjs [--mode start|dev] [--ai real|stub] [--cwd <checkout>] [--run <id>] [--no-build]
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { join, relative } from "node:path";
 import { git, isAlive, listenerPid, mainCheckout, parseArgs, stamp, targetCheckout, verifyRoot, writeJson } from "./lib.mjs";
+import { stubEnv } from "./stub-ai.mjs";
 
 const args = parseArgs();
 const mode = args.mode ?? "start";
 if (mode !== "start" && mode !== "dev") throw new Error(`--mode must be start or dev, not ${mode}`);
+const ai = args.ai ?? "real";
+if (ai !== "real" && ai !== "stub") throw new Error(`--ai must be real or stub, not ${ai}`);
 const cwd = targetCheckout(args.cwd);
 const id = typeof args.run === "string" ? args.run : `${stamp()}-${mode}`;
 const dir = join(verifyRoot(), id);
@@ -29,6 +32,22 @@ function freePort() {
 	});
 }
 
+async function startStubAi() {
+	const requests = join(dir, "ai-requests.jsonl");
+	const out = openSync(join(dir, "ai-stub.log"), "a");
+	const child = spawn(process.execPath, [join(import.meta.dirname, "stub-ai.mjs"), requests], {
+		detached: true,
+		stdio: ["ignore", out, out, "ipc"],
+		windowsHide: true,
+	});
+	const { port, url } = await new Promise((done, fail) => {
+		child.once("message", done);
+		child.once("exit", (code) => fail(new Error(`The stub AI exited with ${code} before it was ready. See .verify/${id}/ai-stub.log`)));
+	});
+	child.unref();
+	return { pid: child.pid, port, url, requests: fromMain(requests) };
+}
+
 if (mode === "start" && !args["no-build"]) {
 	console.log(`Building in ${cwd} (log: .verify/${id}/build.log)`);
 	const build = spawnSync(process.execPath, [nextBin, "build"], { cwd, encoding: "utf8", windowsHide: true });
@@ -42,6 +61,12 @@ if (mode === "start" && !args["no-build"]) {
 const port = await freePort();
 const log = join(dir, "server.log");
 const out = openSync(log, "a");
+const main = mainCheckout();
+const fromMain = (file) => relative(main, file).replaceAll("\\", "/");
+const worktree = cwd !== mainCheckout(cwd);
+const commit = git(cwd, "rev-parse", "HEAD");
+// Last before the server: a launch that fails above leaves no stub that server.json does not name.
+const stub = ai === "stub" ? await startStubAi() : undefined;
 // Detached so the server outlives launch, and elsewhere so cleanup can kill its process group.
 // On Windows serve.mjs gives Next a hidden console, so Next's own children open no windows.
 const nextArgs = [nextBin, mode, "-p", String(port), "-H", "127.0.0.1"];
@@ -49,6 +74,7 @@ const serve = join(import.meta.dirname, "serve.mjs");
 const child = spawn(process.execPath, process.platform === "win32" ? [serve, ...nextArgs] : nextArgs, {
 	cwd,
 	detached: true,
+	env: stub ? { ...process.env, ...stubEnv(stub.url) } : process.env,
 	stdio: ["ignore", out, out],
 	windowsHide: true,
 });
@@ -62,9 +88,10 @@ const server = {
 	url,
 	mode,
 	cwd,
-	worktree: cwd !== mainCheckout(cwd),
-	commit: git(cwd, "rev-parse", "HEAD"),
-	log: relative(mainCheckout(), log).replaceAll("\\", "/"),
+	worktree,
+	commit,
+	log: fromMain(log),
+	stub,
 	startedAt: new Date().toISOString(),
 };
 writeJson(join(dir, "server.json"), server);
@@ -102,4 +129,4 @@ if (!ready) {
 	console.error(`Server not ready. Run cleanup.mjs --run ${id}.`);
 	process.exit(1);
 }
-console.log(JSON.stringify({ run: id, pid: child.pid, port, url, mode, log: server.log }));
+console.log(JSON.stringify({ run: id, pid: child.pid, port, url, mode, ai, log: server.log }));

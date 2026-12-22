@@ -1,6 +1,6 @@
 # Results
 
-A visitor pastes a job ad and sees each technical skill as "Yes", with every proving line, its category, and its level word, or as "Not on my list". Nice-to-have skills carry a "Nice to have" label. Non-tech requirements do not appear. The results block carries `lang="en"` or `lang="bg"`. Every check calls the real AI.
+A visitor pastes a job ad and sees each technical skill as "Yes", with every proving line, its category, and its level word, or as "Not on my list". Nice-to-have skills carry a "Nice to have" label. Non-tech requirements do not appear. The results block carries `lang="en"` or `lang="bg"`. Every check calls the AI.
 
 ## Sub-features
 
@@ -17,7 +17,7 @@ A visitor pastes a job ad and sees each technical skill as "Yes", with every pro
 
 Preconditions:
 
-- `ANTHROPIC_API_KEY` in the main checkout's `.env.local`. Never print it.
+- For the real AI, `ANTHROPIC_API_KEY` in the main checkout's `.env.local`. Never print it. With `launch.mjs --ai stub` no key is needed, and the stub's table has the five live ads.
 - A fresh server from `launch.mjs` and a passing `doctor.mjs`. One drive makes 5 checks (1 with `--ad-file`), and a server allows 10 checks per hour.
 
 - **Drive.** `node $S/drive.mjs --run <id> --feature results`. The driver takes the five live ads from `scripts/live-ads.mjs`. It submits each ad, waits up to 60 s for the response, and reads the results through `data-results`, `data-result` (`data-status`, `data-nice-to-have`), `data-term`, and `data-line` (`data-skill`, `data-category`, `data-level`).
@@ -31,7 +31,7 @@ Preconditions:
 
 ### One ad from a file
 
-`node $S/drive.mjs --run <id> --feature results --ad-file <path> --source docs/career_capital.md` submits that one ad instead of the five (one AI call). Both flags are required. A missing flag or an unreadable file fails the run and names the flag, not the path. The driver parses `--source` itself (`name<TAB>level` is a skill, a line with no level is a category heading, CRLF or LF), so the check does not lean on the app's own loader.
+`node $S/drive.mjs --run <id> --feature results --ad-file <path> --source docs/career_capital.md` submits that one ad instead of the five (one AI call). It needs the real AI, because the ad is not in the stub's table. Both flags are required. A missing flag or an unreadable file fails the run and names the flag, not the path. The driver parses `--source` itself (`name<TAB>level` is a skill, a line with no level is a category heading, CRLF or LF), so the check does not lean on the app's own loader.
 
 - **Predicates:** HTTP 200 with results and no alert. At least one result. Every "Yes" has at least one line, and every line matches a skill-list line by name, level and category. Every line's visible text contains its skill name.
 - **Details, not gates:** the counts of "Yes" and "Not on my list", the skill-list names of the "Yes" lines, and how many terms are exact text of the ad.
@@ -42,4 +42,6 @@ Preconditions:
 - Details in `result.md` and on stdout name skills from the skill list and counts, never ad text, terms or the ad's file name. Screenshots, `aria.txt`, `responses.json` and `error.txt` hold ad text, and stay in the ignored `.verify/`. With `--ad-file`, an error thrown while driving the page is reduced to its error name on stdout. Its full text goes to `error.txt`. A line name the skill list does not hold is counted, never printed.
 - Keep a real ad outside this repo and pass its path. Never copy it in.
 - The ad 1 predicates find items by splitting the ad on ", ". If that ad's wording in `scripts/live-ads.mjs` changes, update the driver.
-- The model can vary between runs. Report every failing run. Tune the prompt for general rules only, never for one ad.
+- A pass on the stub AI proves that the page and the route show a correct answer correctly. It does not prove that the real AI gives that answer.
+- If you change a live ad, change its answer in `scripts/stub-answers.mjs` too.
+- The real AI can vary between runs. Report every failing run. Tune the prompt for general rules only, never for one ad.
