@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { friendlyLines } from "@/domain/friendly";
 import { refusalMessages } from "@/domain/limits";
 import type { Outcome } from "@/domain/types";
 import { Results } from "@/ui/results";
@@ -40,7 +41,7 @@ export function CheckForm() {
 				</button>
 				<p role="alert">{outcome?.ok === false ? refusalMessages[outcome.reason] : ""}</p>
 			</form>
-			{outcome?.ok && <Results language={outcome.language} results={outcome.results} />}
+			{outcome?.ok && <Results language={outcome.language} results={outcome.results} friendly={friendlyLines[outcome.language]} />}
 		</>
 	);
 }

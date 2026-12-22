@@ -1,10 +1,12 @@
+import type { FriendlyLines } from "@/domain/friendly";
 import { labels } from "@/domain/labels";
 import type { Language, Level, Result } from "@/domain/types";
 
 const STRONGEST_FIRST: readonly Level[] = [3, 2, 1];
 
-export function Results({ language, results }: { language: Language; results: Result[] }) {
+export function Results({ language, results, friendly }: { language: Language; results: Result[]; friendly: FriendlyLines }) {
 	const text = labels[language];
+	const missing = results.filter((result) => result.status === "missing");
 	return (
 		<section aria-labelledby="results-heading">
 			<h2 id="results-heading">Results</h2>
@@ -32,6 +34,7 @@ export function Results({ language, results }: { language: Language; results: Re
 										))}
 									</ul>
 								)}
+								{result.status === "missing" && <p data-friendly="">{friendly[missing.indexOf(result) % friendly.length]}</p>}
 							</li>
 						))}
 					</ul>
