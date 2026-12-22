@@ -25,11 +25,15 @@ function runInRepo(files: Record<string, string>, gitignore = ".env*.local\n") {
 }
 
 const skillFile = "career_capital.md";
+const aliasFile = "skill_aliases.json";
 
 const failing: [string, string][] = [
 	["scripts/a.mjs", `const file = "docs/${skillFile}";`],
 	["notes.txt", skillFile],
 	["src/server/a.ts", skillFile],
+	["src/source/aliases.ts", skillFile],
+	["scripts/a.mjs", `const file = "docs/${aliasFile}";`],
+	["src/source/load.ts", aliasFile],
 	["scripts/a.mjs", String.raw`const dir = "C:\Users\someone\project";`],
 	["scripts/a.mjs", 'const dir = "D:/work/project";'],
 	["scripts/a.mjs", 'const dir = "/Users/someone/project";'],
@@ -46,6 +50,8 @@ const passing: [string, string][] = [
 	["docs/notes.txt", skillFile],
 	["docs/notes.txt", "C:\\Users\\someone /home/someone"],
 	["src/source/load.ts", `const file = "${skillFile}";`],
+	["src/source/aliases.ts", `const file = "${aliasFile}";`],
+	["scripts/a.test.ts", aliasFile],
 	["README.md", "/home/someone"],
 	["scripts/a.test.ts", `${skillFile} /home/someone`],
 	["package-lock.json", "/home/someone"],

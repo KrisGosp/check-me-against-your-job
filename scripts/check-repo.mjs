@@ -2,17 +2,21 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 
 const SKILL_FILE = ["career", "capital"].join("_");
+const ALIAS_FILE = ["skill", "aliases"].join("_");
 const PERSONAL_PATH = new RegExp(["(?<![A-Za-z0-9])[A-Za-z]:[\\\\/]", "(?<![\\w.@~-])(?:/mnt)?(?:/[A-Za-z])?/(?:Users|home)/"].join("|"));
 const WEB_URL = /\b(?!file:)[a-z][a-z0-9+.-]+:\/\/[^\s"'`<>()]*/gi;
 
 const skipped = [/(^|\/)[^/]*\.test\.[^/]*$/, /^docs\//, /\.md$/, /^package-lock\.json$/];
 
+const namedOnlyIn = (reader, name) => ({
+	problem: `names ${name}`,
+	applies: (file) => file !== reader,
+	found: (text) => text.includes(name),
+});
+
 const fileRules = [
-	{
-		problem: `names ${SKILL_FILE}`,
-		applies: (file) => file !== "src/source/load.ts",
-		found: (text) => text.includes(SKILL_FILE),
-	},
+	namedOnlyIn("src/source/load.ts", SKILL_FILE),
+	namedOnlyIn("src/source/aliases.ts", ALIAS_FILE),
 	{
 		problem: "holds an absolute personal path",
 		applies: () => true,
