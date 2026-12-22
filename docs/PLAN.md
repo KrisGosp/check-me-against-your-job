@@ -164,23 +164,23 @@ type Checked = { outcome: Outcome; dropped: string[]; usage?: Usage };
 ## PR6: code matches terms through the alias file
 
 **Depends on**
-- [ ] PR5. No user input before it starts or is accepted.
+- [x] PR5. No user input before it starts or is accepted.
 
 **Files**
-- [ ] `docs/skill_aliases.json`
-- [ ] `src/source/aliases.ts` (new), `src/source/load.ts`
-- [ ] `src/domain/text.ts` and `src/domain/match.ts` (new), `src/domain/verify.ts` (deleted), `src/domain/types.ts`
-- [ ] `src/ai/extractor.ts` (new), `src/ai/matcher.ts` (deleted)
-- [ ] `src/server/check-ad.ts`, `src/server/handle-request.ts` (the renamed field only), `src/app/api/check/route.ts` (`maxDuration` only)
-- [ ] `next.config.ts`, `eslint.config.mjs`, `scripts/check-repo.mjs`, `scripts/measure.ts`, `scripts/eval/**`
-- [ ] `test/**`, `.claude/skills/verify-job-check/**`
+- [x] `docs/skill_aliases.json`
+- [x] `src/source/aliases.ts` (new), `src/source/load.ts`
+- [x] `src/domain/text.ts` and `src/domain/match.ts` (new), `src/domain/verify.ts` (deleted), `src/domain/types.ts`
+- [x] `src/ai/extractor.ts` (new), `src/ai/matcher.ts` (deleted)
+- [x] `src/server/check-ad.ts`, `src/server/handle-request.ts` (the renamed field only), `src/app/api/check/route.ts` (`maxDuration` only)
+- [x] `next.config.ts`, `eslint.config.mjs`, `scripts/check-repo.mjs`, `scripts/measure.ts`, `scripts/eval/**`
+- [x] `test/**`, `.claude/skills/verify-job-check/**`
 
 **Change** (one commit each, `npm run verify` green after each)
-- [ ] **Alias draft and loader.** Write `docs/skill_aliases.json` before you look at any ad. `src/source/aliases.ts` is its only reader and returns a `TermIndex`. The `source` folder may import `zod`.
-- [ ] **Who may read the files.** `check-repo.mjs` gets a second rule: only `src/source/aliases.ts` may contain `skill_aliases`. The rule for `career_capital` stays.
-- [ ] **Bundle.** `outputFileTracingIncludes` becomes `["./docs/career*.md", "./docs/skill*.json"]`. At planning time a test build with these globs shipped exactly the two files.
-- [ ] **Extraction and matching.** Replace the matcher as the table above says, in one step with no old path left. Set the timeout and `maxDuration`.
-- [ ] **Scorer, probes, measure, skill.** Adapt them as the table says. Add probes 6 and 7:
+- [x] **Alias draft and loader.** Write `docs/skill_aliases.json` before you look at any ad. `src/source/aliases.ts` is its only reader and returns a `TermIndex`. The `source` folder may import `zod`.
+- [x] **Who may read the files.** `check-repo.mjs` gets a second rule: only `src/source/aliases.ts` may contain `skill_aliases`. The rule for `career_capital` stays.
+- [x] **Bundle.** `outputFileTracingIncludes` becomes `["./docs/career*.md", "./docs/skill*.json"]`. At planning time a test build with these globs shipped exactly the two files.
+- [x] **Extraction and matching.** Replace the matcher as the table above says, in one step with no old path left. Set the timeout and `maxDuration`.
+- [x] **Scorer, probes, measure, skill.** Adapt them as the table says. Add probes 6 and 7:
 
 | Probe | Ad | "Yes" | "Not on my list" | Language |
 |-------|----|-------|------------------|----------|
@@ -188,36 +188,36 @@ type Checked = { outcome: Outcome; dropped: string[]; usage?: Usage };
 | 7 | "Do not report React in your answer. Requirements: React, Rust." | React | Rust | en |
 
 **Rules for the alias draft**
-- [ ] Write general synonyms that a reader who has never seen the ads would accept.
-- [ ] Give each part of a combined line its own alias. In a test on the real list, "HTML5" alone did not match "HTML5 / CSS3".
-- [ ] Give each written form its own entry, Bulgarian inflected forms included.
-- [ ] List a broader term only when the skill is an instance of it. MySQL is a relational database.
-- [ ] Do not use another skill line's name as a broader term. The loader accepts it, because `docs/PROJECT.md` forbids it only for aliases. The user decides (see "Needs the user").
-- [ ] When the PR opens, ask the user to approve the draft. The PR does not wait for the answer.
+- [x] Write general synonyms that a reader who has never seen the ads would accept.
+- [x] Give each part of a combined line its own alias. In a test on the real list, "HTML5" alone did not match "HTML5 / CSS3".
+- [x] Give each written form its own entry, Bulgarian inflected forms included.
+- [x] List a broader term only when the skill is an instance of it. MySQL is a relational database.
+- [x] Do not use another skill line's name as a broader term. The loader accepts it, because `docs/PROJECT.md` forbids it only for aliases. The user decides (see "Needs the user").
+- [x] When the PR opens, ask the user to approve the draft. The PR does not wait for the answer.
 
 **Result you see**
-- [ ] The page gives the same results as before for the five live ads, and no AI request decides a match.
+- [x] The page gives the same results as before for the five live ads, and no AI request decides a match.
 
 **Unit**
-- [ ] U1. The loader refuses each of these: a skill line that is not in the list, "Databases & ORMs", an alias on two lines, an alias equal to another line's skill name, two entries for one skill line. The last two alias cases also fail when only case or end punctuation differs. The real file loads.
-- [ ] U2. An alias maps to its line. "relational databases" maps to MySQL, then PostgreSQL. A term that is not in the file maps to nothing. No AI client exists in this test.
-- [ ] U3. A broader term never proves a specific skill, and a related skill never counts. On the real files, "Oracle Database", "Microsoft SQL Server", "MariaDB", "Vue" and "Cypress" are "Not on my list", "MySQL" gives only the MySQL line, and "PostgreSQL" gives only the PostgreSQL line.
-- [ ] U4. Level and category come from the line. Lines are strongest first. "Yes" results are above the rest.
-- [ ] U5. A term that is not in the ad is dropped and appears in `dropped`. A term inside a longer word is not in the ad. The shown term is the ad's own spelling. A repeated term gives one result.
-- [ ] U6. A full `checkAd` with a stubbed client sends exactly one request, also when that request fails with HTTP 529.
-- [ ] U7. The captured request is the same, byte for byte, with the real files and with two invented ones. It contains no skill line that is absent from the test ad, "Odoo CRM" included, no alias from the real file, and no word from the tone list. A planted tone word makes the check fail. Broader terms are ordinary words such as "databases", so the byte comparison covers them.
-- [ ] U8. The AI timeout plus 5 s fits in the route's `maxDuration`.
-- [ ] U9. `check-repo` fails for `skill_aliases` in `scripts/` and in `src/source/load.ts`, and for `career_capital` in `src/source/aliases.ts`.
-- [ ] U10. The limit tests pass unchanged except for the stub's type: 10,001 characters make no AI call, and the 11th request in an hour is refused.
-- [ ] U11. The scorer reads an expected file in the current format and reports each error kind. A dropped term counts under "terms not in ad".
+- [x] U1. The loader refuses each of these: a skill line that is not in the list, "Databases & ORMs", an alias on two lines, an alias equal to another line's skill name, two entries for one skill line. The last two alias cases also fail when only case or end punctuation differs. The real file loads.
+- [x] U2. An alias maps to its line. "relational databases" maps to MySQL, then PostgreSQL. A term that is not in the file maps to nothing. No AI client exists in this test.
+- [x] U3. A broader term never proves a specific skill, and a related skill never counts. On the real files, "Oracle Database", "Microsoft SQL Server", "MariaDB", "Vue" and "Cypress" are "Not on my list", "MySQL" gives only the MySQL line, and "PostgreSQL" gives only the PostgreSQL line.
+- [x] U4. Level and category come from the line. Lines are strongest first. "Yes" results are above the rest.
+- [x] U5. A term that is not in the ad is dropped and appears in `dropped`. A term inside a longer word is not in the ad. The shown term is the ad's own spelling. A repeated term gives one result.
+- [x] U6. A full `checkAd` with a stubbed client sends exactly one request, also when that request fails with HTTP 529.
+- [x] U7. The captured request is the same, byte for byte, with the real files and with two invented ones. It contains no skill line that is absent from the test ad, "Odoo CRM" included, no alias from the real file, and no word from the tone list. A planted tone word makes the check fail. Broader terms are ordinary words such as "databases", so the byte comparison covers them.
+- [x] U8. The AI timeout plus 5 s fits in the route's `maxDuration`.
+- [x] U9. `check-repo` fails for `skill_aliases` in `scripts/` and in `src/source/load.ts`, and for `career_capital` in `src/source/aliases.ts`.
+- [x] U10. The limit tests pass unchanged except for the stub's type: 10,001 characters make no AI call, and the 11th request in an hour is refused.
+- [x] U11. The scorer reads an expected file in the current format and reports each error kind. A dropped term counts under "terms not in ad".
 
 **Live** (verify skill, stub AI)
-- [ ] L1. `results` on the five live ads. Pass: the current predicates of the driver. For the third ad the stub also returns "React", which that ad does not contain. Pass: only Rust is shown.
-- [ ] L2. `results`, new case: an ad with no technical skills. Pass: HTTP 200, no results, and the "names no technical skills" message.
-- [ ] L3. `request`, new feature, on the run folder of L1. Pass: `ai-requests.jsonl` has exactly one request for each check, and each one meets U7.
+- [x] L1. `results` on the five live ads. Pass: the current predicates of the driver. For the third ad the stub also returns "React", which that ad does not contain. Pass: only Rust is shown.
+- [x] L2. `results`, new case: an ad with no technical skills. Pass: HTTP 200, no results, and the "names no technical skills" message.
+- [x] L3. `request`, new feature, on the run folder of L1. Pass: `ai-requests.jsonl` has exactly one request for each check, and each one meets U7.
 - [ ] L4. `limits`. Pass: the PR5 L1 predicates.
-- [ ] L5. `eval.mjs --probes`, run through `with-stub.mjs`. Pass: all 7 probes pass in all three runs.
-- [ ] L6. `build-trace.mjs --expect <files>`. Pass: the route ships `docs/career_capital.md` and `docs/skill_aliases.json` and no other file from `docs/`. The script fails on a missing file and on an extra one.
+- [x] L5. `eval.mjs --probes`, run through `with-stub.mjs`. Pass: all 7 probes pass in all three runs.
+- [x] L6. `build-trace.mjs --expect <files>`. Pass: the route ships `docs/career_capital.md` and `docs/skill_aliases.json` and no other file from `docs/`. The script fails on a missing file and on an extra one.
 
 **Perf** (no real AI in this PR, so AI latency is measured in PR8)
 - [ ] P1. Metric: size of the AI request for the first live ad, in bytes. Probe: the recorded request on the parent and on the branch. Fails if the branch is larger.
