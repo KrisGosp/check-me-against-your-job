@@ -5,10 +5,9 @@ import type { Level, Skill, SkillSource } from "@/domain/types";
 const LEVELS: Readonly<Record<string, Level>> = { "1": 1, "2": 2, "3": 3 };
 
 export function parseSource(raw: string): SkillSource {
-	const text = raw.replace(/\r\n/g, "\n");
 	const skills = new Map<string, Skill>();
 	let category: string | undefined;
-	text.split("\n").forEach((line, index) => {
+	raw.split(/\r?\n/).forEach((line, index) => {
 		const fail: (problem: string) => never = (problem) => {
 			throw new Error(`Skill list line ${index + 1}: ${problem}`);
 		};
@@ -29,7 +28,7 @@ export function parseSource(raw: string): SkillSource {
 		skills.set(name, { name, category, level: LEVELS[level] });
 	});
 	if (skills.size === 0) throw new Error("Skill list has no skills");
-	return { text, skills };
+	return { skills };
 }
 
 export function loadSource(): SkillSource {

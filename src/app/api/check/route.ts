@@ -4,6 +4,8 @@ import type { Outcome } from "@/domain/types";
 import { liveDeps } from "@/server/check-ad";
 import { handleRequest } from "@/server/handle-request";
 
+export const maxDuration = 60;
+
 const shared = globalThis as typeof globalThis & { checkLimiter?: RateLimiter };
 const limiter = (shared.checkLimiter ??= createRateLimiter());
 

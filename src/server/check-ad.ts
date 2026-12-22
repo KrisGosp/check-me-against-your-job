@@ -1,11 +1,11 @@
-import { createMatcher } from "@/ai/matcher";
-import type { Checked, Matcher, Matching, SkillSource } from "@/domain/types";
-import { verify } from "@/domain/verify";
-import { loadSource } from "@/source/load";
+import { createExtractor } from "@/ai/extractor";
+import { match } from "@/domain/match";
+import type { Checked, Extraction, Extractor, TermIndex } from "@/domain/types";
+import { loadTermIndex } from "@/source/aliases";
 
-export type CheckDeps = { matcher: Matcher; loadSource: () => SkillSource };
+export type CheckDeps = { extractor: Extractor; loadTermIndex: () => TermIndex };
 
-export const liveDeps: CheckDeps = { matcher: createMatcher(), loadSource };
+export const liveDeps: CheckDeps = { extractor: createExtractor(), loadTermIndex };
 
 // Never log the message or the error itself: an auth or header error can echo the API key.
 function describe(error: unknown): string {
@@ -15,14 +15,14 @@ function describe(error: unknown): string {
 }
 
 export async function checkAd(ad: string, deps: CheckDeps): Promise<Checked> {
-	const source = deps.loadSource();
-	let matching: Matching;
+	const index = deps.loadTermIndex();
+	let extraction: Extraction;
 	try {
-		matching = await deps.matcher(ad, source);
+		extraction = await deps.extractor(ad);
 	} catch (error) {
-		console.error(`Matching failed: ${describe(error)}`);
-		return { outcome: { ok: false, reason: "unavailable" }, rejected: [] };
+		console.error(`Extraction failed: ${describe(error)}`);
+		return { outcome: { ok: false, reason: "unavailable" }, dropped: [] };
 	}
-	const { results, rejected } = verify(matching.claims, source);
-	return { outcome: { ok: true, language: matching.language, results }, rejected, usage: matching.usage };
+	const { results, dropped } = match(extraction.terms, ad, index);
+	return { outcome: { ok: true, language: extraction.language, results }, dropped, usage: extraction.usage };
 }

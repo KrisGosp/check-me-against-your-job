@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { comparable, findWords } from "@/domain/text";
 import type { Language, Result } from "@/domain/types";
 
 export type Mention = { name: string; within: string };
@@ -10,13 +11,12 @@ export type Score = {
 	missedYes: string[];
 	falseYes: Shown[];
 	wrongLines: Shown[];
-	quotesNotFound: string[];
-	termsNotInAd: Shown[];
+	termsNotInAd: string[];
 	nonTechShown: string[];
 	wrongNiceToHave: string[];
 	language: { got: Language; expected: Language };
 };
-export type Check = { language: Language; results: Result[]; rejected: string[] };
+export type Check = { language: Language; results: Result[]; dropped: string[] };
 export type MentionInput = z.input<typeof mentionSchema>;
 export type ExpectedInput = z.input<typeof expectedSchema>;
 export type Parsed<T> = { ok: true; value: T } | { ok: false; problems: string[] };
@@ -43,35 +43,13 @@ const expectedSchema = z
 	})
 	.strict();
 
-function normalize(text: string): string {
-	return text
-		.normalize("NFC")
-		.toLowerCase()
-		.replace(/\s+/gu, " ")
-		.replace(/^[^\p{L}\p{N}#+]+|[^\p{L}\p{N}#+]+$/gu, "");
-}
-
-const WORD_CHAR = /[\p{L}\p{M}\p{N}_#+]/u;
-
-function containsWords(haystack: string, needle: string): boolean {
-	const hay = normalize(haystack);
-	const word = normalize(needle);
-	if (word === "") return false;
-	for (let at = hay.indexOf(word); at !== -1; at = hay.indexOf(word, at + 1)) {
-		const before = hay[at - 1] ?? " ";
-		const after = hay[at + word.length] ?? " ";
-		if (!WORD_CHAR.test(before) && !WORD_CHAR.test(after)) return true;
-	}
-	return false;
-}
-
-const matchesMention = (term: string, { name, within }: Mention) => containsWords(term, name) && containsWords(within, term);
+const matchesMention = (term: string, { name, within }: Mention) => findWords(term, name) !== undefined && findWords(within, term) !== undefined;
 
 function mentionProblems({ name, within }: Mention, ad: string): string[] {
 	return [
-		!containsWords(ad, name) && `name "${name}" is not in the ad`,
-		!containsWords(ad, within) && `within "${within}" is not in the ad`,
-		!containsWords(within, name) && `name "${name}" is not inside within "${within}"`,
+		!findWords(ad, name) && `name "${name}" is not in the ad`,
+		!findWords(ad, within) && `within "${within}" is not in the ad`,
+		!findWords(within, name) && `name "${name}" is not inside within "${within}"`,
 	].filter((problem) => problem !== false);
 }
 
@@ -103,11 +81,10 @@ type Yes = Shown & { niceToHave: boolean };
 const isWrongFor = (yes: Yes, entry: Entry) =>
 	!yes.lines.some((line) => entry.approved.includes(line)) || yes.lines.some((line) => entry.wrong.includes(line));
 
-export function scoreCheck(expected: Expected, ad: string, check: Check): Score {
+export function scoreCheck(expected: Expected, check: Check): Score {
 	const yes: Yes[] = check.results.flatMap((result) =>
 		result.status === "yes" ? [{ term: result.term, niceToHave: result.niceToHave, lines: result.lines.map((line) => line.name) }] : [],
 	);
-	const termsNotInAd = yes.filter((result) => !containsWords(ad, result.term));
 	const mentions = expected.yes.flatMap((entry) => entry.mentions.map((mention) => ({ entry, mention })));
 	const candidatesOf = (result: Yes) => mentions.flatMap((slot, index) => (matchesMention(result.term, slot.mention) ? [index] : []));
 	const errorsAgainst = (result: Yes) =>
@@ -118,8 +95,7 @@ export function scoreCheck(expected: Expected, ad: string, check: Check): Score 
 	const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 	const terms = yes
-		.filter((result) => !termsNotInAd.includes(result))
-		.map((result) => ({ result, text: normalize(result.term), errors: errorsAgainst(result), lines: result.lines.join("\n") }))
+		.map((result) => ({ result, text: comparable(result.term), errors: errorsAgainst(result), lines: result.lines.join("\n") }))
 		.sort(
 			(a, b) =>
 				compare(a.text, b.text) ||
@@ -160,10 +136,9 @@ export function scoreCheck(expected: Expected, ad: string, check: Check): Score 
 			.map((entry) => entry.mentions[0].name),
 		falseYes: terms.filter((_, term) => !matched[term]).map(({ result }) => shown(result)),
 		wrongLines: matchedTerms.filter(({ result, entries }) => entries.some((entry) => isWrongFor(result, entry))).map(({ result }) => shown(result)),
-		quotesNotFound: check.rejected,
-		termsNotInAd: termsNotInAd.map(shown),
+		termsNotInAd: check.dropped,
 		nonTechShown: check.results
-			.filter((result) => expected.nonTech.some((nonTech) => containsWords(result.term, nonTech)))
+			.filter((result) => expected.nonTech.some((nonTech) => findWords(result.term, nonTech)))
 			.map((result) => result.term),
 		wrongNiceToHave: matchedTerms
 			.filter(({ result, entries }) => entries.some((entry) => entry.niceToHave !== result.niceToHave))
@@ -174,10 +149,9 @@ export function scoreCheck(expected: Expected, ad: string, check: Check): Score 
 
 export function counts(score: Score) {
 	return {
-		missedYes: score.termsNotInAd.length > 0 ? ("?" as const) : score.missedYes.length,
+		missedYes: score.missedYes.length,
 		falseYes: score.falseYes.length,
 		wrongLines: score.wrongLines.length,
-		quotesNotFound: score.quotesNotFound.length,
 		termsNotInAd: score.termsNotInAd.length,
 		nonTechShown: score.nonTechShown.length,
 		wrongNiceToHave: score.wrongNiceToHave.length,
@@ -189,7 +163,6 @@ export function errorCount(score: Score): number {
 		score.missedYes.length +
 		score.falseYes.length +
 		score.wrongLines.length +
-		score.quotesNotFound.length +
 		score.termsNotInAd.length +
 		score.nonTechShown.length +
 		score.wrongNiceToHave.length +
@@ -201,4 +174,14 @@ export function notShownMissing(mentions: Mention[], results: Result[]): Mention
 	return mentions.filter(
 		(mention) => !results.some((result) => result.status === "missing" && matchesMention(result.term, mention)),
 	);
+}
+
+// Every way in which the shown terms differ from the full list of terms that may be shown.
+export function shownDifferences(allowed: string[], results: Result[]): string[] {
+	const allowedKeys = new Set(allowed.map(comparable));
+	const shownKeys = new Set(results.map((result) => comparable(result.term)));
+	return [
+		...results.filter((result) => !allowedKeys.has(comparable(result.term))).map((result) => `${result.term} is shown`),
+		...allowed.filter((term) => !shownKeys.has(comparable(term))).map((term) => `${term} is not shown`),
+	];
 }

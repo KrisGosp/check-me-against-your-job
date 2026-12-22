@@ -1,15 +1,13 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { loadSource, parseSource } from "@/source/load";
 
 const lf = "Tools\t\nHammer\t1\nSaw\t3\n\nPaint\nBrush\t2\n";
 
 describe("parseSource", () => {
-	it("gives the same skills and text for CRLF and LF", () => {
+	it("gives the same skills for CRLF and LF", () => {
 		const fromLf = parseSource(lf);
 		const fromCrlf = parseSource(lf.replace(/\n/g, "\r\n"));
 		expect(fromCrlf).toEqual(fromLf);
-		expect(fromLf.text).toBe(lf);
 		expect([...fromLf.skills.values()]).toEqual([
 			{ name: "Hammer", category: "Tools", level: 1 },
 			{ name: "Saw", category: "Tools", level: 3 },
@@ -35,10 +33,7 @@ describe("parseSource", () => {
 });
 
 describe("loadSource", () => {
-	it("reads the whole career_capital.md, normalized to LF", () => {
-		const raw = readFileSync("docs/career_capital.md", "utf8");
-		const source = loadSource();
-		expect(source.text).toBe(raw.replace(/\r\n/g, "\n"));
-		expect(source.skills.get("MySQL")).toEqual({ name: "MySQL", category: "Databases & ORMs", level: 3 });
+	it("reads career_capital.md", () => {
+		expect(loadSource().skills.get("MySQL")).toEqual({ name: "MySQL", category: "Databases & ORMs", level: 3 });
 	});
 });
