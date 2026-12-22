@@ -16,7 +16,7 @@ Estimates are the manager's own, with about 25% buffer. They are session time, b
 | PR4 | The 10 ads pass, old design | 5 h | not measured (two rounds and fix round 1) | NOT VERIFIED, merged on 2026-12-16 with the eval failing. Superseded by PR6 and PR8 |
 | PR5 | The checks run on macOS, and without an API key | 1 h | about 0.25 h (hand-out to report) | VERIFIED, merged (GitHub PR #5) |
 | PR6 | Code matches terms through the alias file | 2 h | about 0.4 h over two sessions (loop log) | VERIFIED, merged (GitHub PR #6) |
-| PR7 | Result layout, Bulgarian, friendly lines, sample | 1.25 h | | |
+| PR7 | Result layout, Bulgarian, friendly lines, sample | 1.25 h | about 0.3 h (loop log) | VERIFIED, merged (GitHub PR #7) |
 | PR8 | The 10 ads pass with the real AI | 2.5 h | | |
 | PR9 | Public Vercel URL | 1.5 h | | |
 
@@ -60,6 +60,7 @@ From plan review 1 of the new plan. They override `PLAN.md` where the two differ
 4. (PR5 review) A key is on the machine from here on. Write `--ai stub` with a space: `--ai=stub` silently starts the real AI. Check that `launch` prints the AI you meant before you drive it.
 5. (PR6 review) `findWords` accepts a fragment of a dotted or slashed name: if the AI returns "JS" for "Vue.js", or "SQL" for "PL/SQL", the page shows a false "Yes". If the eval or a probe shows this, report it to the manager with the ad label and the term. `HTML/CSS` must still split.
 6. (PR6 review) Put the entries named under "Needed from the user" into the one list of alias changes, unless the user has already decided them.
+7. (PR7 review) The `languages-and-sample` driver accepts any text as a friendly line. When you run L3, look at one English and one Bulgarian screenshot and say in the report that the friendly lines are the ones in `src/domain/friendly.ts`.
 
 **PR9**
 1. If the user decides to go on under PR8's stop rule, PR8 is merged with the approved alias file before the repo is imported into Vercel.
@@ -145,6 +146,12 @@ Found but not fixed. Revisit after the MVP.
 | PR6 review | The report says the draft covers German; it covers German only for database terms | MINOR | log only |
 | PR6 review | `.verify/` run paths appear in pasted command output in the report | MINOR | log only, the folder is ignored and holds nothing public |
 | PR6 report | `findWords` shows a letter plus accent as one composed character | MINOR | log only |
+| PR7 review | `checkLabels` in `languages-and-sample.mjs` accepts any non-empty text of the right alphabet as a friendly line | MINOR | PR8 condition 7 |
+| PR7 review | The stub now imports `src/domain/sample-ad.ts` in plain Node, which needs a Node version that strips types; `package.json` has no `engines` field | MINOR | log only, works on this Mac (v26.11.1) |
+| PR7 review | "Try a sample" replaces a pasted ad without a warning (`src/ui/check-form.tsx`) | MINOR | log only |
+| PR7 report | While a check runs, only the disabled buttons show it; there is no "checking" text | MINOR | log only |
+| PR7 report | A screen reader is not told when results appear | MINOR | log only |
+| PR7 report | Two ads are written in both `scripts/eval/probes.ts` and the stub's table | MINOR | log only |
 
 ## For the plan review
 
@@ -216,3 +223,6 @@ One line per event: plan approved, verdict for a PR, fix round opened, cut.
 - 2026-12-22: PR6 VERIFIED. Head 0b51fc7, checked against main ec8affa. A fresh reviewer ran `npm run verify` (exit 0, 225 tests), L1 and L3 in its own clone, and checked L2, L5 and L6 from the evidence. L4, P1 and P2 are skipped by the user's decision. No blocking findings, 5 MINOR logged.
 - 2026-12-22: PR6 merged (GitHub PR #6, merge commit 990b729). Nothing landed on main after the verdict, and main differs from the reviewed head only in this file. PR6 has no post-merge boxes. The remote branch is deleted; the local branch stays because its worktree still uses it.
 - 2026-12-22: PR7 handed out (auto). It needs no key, no ads and no other input. PR8 is next and does need them: `.env.local` is still missing on the Mac, so the loop stops after PR7 unless it is there by then.
+- 2026-12-22: PR7 VERIFIED. Head 56aaece, checked against main dedddcd. A fresh reviewer ran `npm run verify` (exit 0, 232 tests), the `languages-and-sample` drive (L1 to L6) and the `results` drive in its own clone, all passed, and looked at the English and Bulgarian pages. For U3 it matched its own recorded request to the parent hash in the report. P1 is skipped by the user's decision. No blocking findings, 3 MINOR logged.
+- 2026-12-22: PR7 merged (GitHub PR #7, merge commit c056097). Nothing landed on main after the verdict, and main is identical to the reviewed head. PR7 has no post-merge boxes. The remote branch is deleted; the local branch stays because its worktree still uses it.
+- 2026-12-22: stopped (product-call). PR8 not handed out: `.env.local` is still missing on the Mac, so there is no `ANTHROPIC_API_KEY` and no `ADS_DIR`, and the 10 ads and their expected files cannot be checked. The approval of `docs/skill_aliases.json` is also open; it is needed before PR8 is accepted, not before it starts.
