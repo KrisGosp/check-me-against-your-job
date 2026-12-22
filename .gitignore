@@ -6,3 +6,4 @@ node_modules/
 .next/
 .verify/
 next-env.d.ts
+.DS_Store

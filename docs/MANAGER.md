@@ -11,13 +11,17 @@ Estimates are the manager's own, with 20-30% buffer.
 | PR1 | Foundation: folders, lint boundaries, tests, `npm run verify` | 2 h | about 0.7 h, fix round included (commit times) | VERIFIED (after fix round 1) |
 | PR2 | Page, route, input limits, verify skill | 3 h | not measured (3 fix rounds) | VERIFIED (after fix round 3) |
 | PR3 | A pasted ad gets checked results | 3.5 h | at least 0.8 h, fix round included (commit times, start unknown) | VERIFIED (after fix round 1) |
-| PR4 | The 10 ads pass (includes correcting the expected files) | 5 h | not measured (two rounds, fix round 1 open) | NOT VERIFIED (fix round 1 open) |
+| PR4 | The 10 ads pass (includes correcting the expected files) | 5 h | not measured (two rounds and fix round 1) | NOT VERIFIED, merged on 2026-12-16 with the eval failing. To be redone under the new plan |
 | PR5 | Result layout, Bulgarian, friendly lines, sample | 2.5 h | | |
 | PR6 | Public Vercel URL | 2 h | | |
 
-Total 18 h, buffer included. Available: 20 h (8 to 22 December, about 10 h a week). Nothing moved to the later list. The 2 h left is all the room for fix rounds beyond the buffer.
+**This schedule belongs to the old plan.** Re-estimate PR4 to PR6 when the new plan is reviewed. Deadline: 10 January 2027.
+
+Old plan: total 18 h, buffer included. Available: 20 h (8 to 22 December, about 10 h a week). Nothing moved to the later list. The 2 h left is all the room for fix rounds beyond the buffer.
 
 ## Approval conditions
+
+These were set for the old plan, which is no longer approved (see the log, 2026-12-22). Check each one against the new plan at plan review and keep those that still apply.
 
 The plan is approved as written, with these. They override `PLAN.md` where the two differ.
 
@@ -115,7 +119,7 @@ One line per event: plan approved, verdict for a PR, fix round opened, cut.
 - 2026-12-08: plan review 1 failed (2 blocking: live boxes outside the verify skill, eval matches "Yes" by unstable term text). New plan run requested.
 - 2026-12-08: plan review 2 failed (2 blocking: PR4 and PR5 both edit the verify skill feature index, PR6 preview box cannot fail). New plan run requested.
 - 2026-12-08: user declined another plan revision and confirmed that skill terms stay as written in the ad.
-- 2026-12-08: plan approved with two conditions (see "Approval conditions"). The two blocking findings are handled by those conditions, not by a plan change.
+- 2026-12-08: (superseded on 2026-12-22, see below) old plan approved with two conditions (see "Approval conditions"). The two blocking findings are handled by those conditions, not by a plan change.
 - 2026-12-08: PR1 INCONCLUSIVE (all boxes passed on rerun, report lacks the output). Fix round 1 opened.
 - 2026-12-08: PR1 VERIFIED (fresh reviewer reran every box, all passed, no blocking findings).
 - 2026-12-09: PR2 INCONCLUSIVE (fresh reviewer reran every box, all passed; report lacks evidence for the dev-page box and the unit boxes). Fix round 1 opened (docs/fixes/PR2-1.md).
@@ -132,3 +136,7 @@ One line per event: plan approved, verdict for a PR, fix round opened, cut.
 - 2026-12-14: PR4 NOT VERIFIED. The report says `npm run eval` fails after two tuning rounds (best: 14 errors against 22 baseline; round 1 makes ad 02 time out at 31-38 s). No reviewer rerun: the report itself fails the bar, so a rerun cannot change the verdict. Answer key unchanged.
 - 2026-12-14: the user allowed a third round and a longer AI timeout (at most 60 s per check, no retry above 30 s). Fix round 1 opened (docs/fixes/PR4-1.md).
 - 2026-12-14: fix round 1 failed (eval 7, 12, 9 errors; lead stopped under the stop rule and recommended a cut). The user rejected the cut and proposed a skill-name and alias table with code-side matching. Decided: aliases in `docs/skill_aliases.json`, unmatched terms read "Not on my list" with no AI, new plan run for PR4. PROJECT.md updated (points 6, 10, 12, sections 3, 4, 6). Review round 1: 4 BLOCKING, all fixed. Rounds 2 and 3 fixed (3 blocking: old tests, deadline call, one reviewer finding was already answered by the user). Final fix check PASS. Waiting for the user to approve PROJECT.md.
+- 2026-12-16: the user merged PR4 (GitHub PR #4) with the eval still failing. `main` has the prompt-based matcher, not the alias design. The verdict stays NOT VERIFIED.
+- 2026-12-22: PROJECT.md approved by the user, alias redesign included. Deadline moved to 10 January 2027. Windows paths in PROJECT.md replaced, because work moved to a Mac.
+- 2026-12-22: the approval of the current PLAN.md is withdrawn: its PR4 to PR6 describe the old matching design. Next step: a new plan run for the PR4 redo, PR5 and PR6 from PROJECT.md, then a plan review. PR1 to PR3 stay VERIFIED. No PR is handed out before the new plan is approved.
+- 2026-12-22: inputs missing on the Mac when checked: `.env.local`, the 10 ads and their expected files. The user was asked to copy them. Check they are in place before handing out the PR4 redo.

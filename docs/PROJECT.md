@@ -61,7 +61,7 @@ All of these hold:
 - Hosting: Vercel, free tier.
 - Repo: public, https://github.com/KrisGosp/check-me-against-your-job
 - Existing code to read: none. Source data: `docs/career_capital.md`.
-- Deadline: 22 December 2026. Hours per week: about 10. This is tight after the matching redesign (about 11 h left on 14 December). If the plan estimate does not fit, scope stays and the date moves (the user decided on 2026-12-14); the manager shows the estimate and the user sets the new date when the plan is approved.
+- Deadline: 10 January 2027 (moved from 22 December 2026 by the user on 2026-12-22, after the matching redesign). Hours per week: about 10. If the plan estimate does not fit, scope stays and the date moves again (the user decided on 2026-12-14); the manager shows the estimate and the user sets the new date.
 
 ## 6. Decisions
 - `docs/career_capital.md` is the only source and is committed to the public repo, levels included.
@@ -81,13 +81,13 @@ All of these hold:
 |------|-------|---------------|
 | Skill list | `docs/career_capital.md`, committed | the first PR |
 | Approval of `docs/skill_aliases.json` (a session drafts, the user corrects) | `docs/skill_aliases.json`, committed | the matching PR (the PR4 rewrite) is accepted |
-| `ANTHROPIC_API_KEY`, with the $10 monthly limit set in the console | `C:\Projects\test-skill\.env.local` (never committed) | the first PR that calls the AI |
-| `ADS_DIR=C:\Projects\test-skill-private\ads` | same `.env.local` | the matching PR |
-| 10 real job ads, at least 3 in Bulgarian | `C:\Projects\test-skill-private\ads` | the matching PR |
+| `ANTHROPIC_API_KEY`, with the $10 monthly limit set in the console | `.env.local` in the root of the main checkout (never committed) | the first PR that calls the AI |
+| `ADS_DIR`, the full path of the ads folder on the machine in use | same `.env.local` | the matching PR |
+| 10 real job ads, at least 3 in Bulgarian | the `ADS_DIR` folder, outside the repo | the matching PR |
 | Approval of the expected list for each ad: the skills that should be "Yes", each with its approved lines and any wrong lines, plus the expected result language (a session drafts, the user corrects) | `ADS_DIR\<name>.expected.json`, next to `ADS_DIR\<name>.txt` | the matching PR is accepted |
 | Repo imported into Vercel, `ANTHROPIC_API_KEY` set there | Vercel settings | the deploy PR |
 
-A session working in a git worktree loads settings from `C:\Projects\test-skill\.env.local`, since ignored files are not copied into worktrees.
+A session working in a git worktree loads settings from the `.env.local` in the root of the main checkout, since ignored files are not copied into worktrees.
 
 ## 7. Rabbit-hole guard
 ### Must fix
