@@ -15,7 +15,7 @@ Estimates are the manager's own, with about 25% buffer. They are session time, b
 | PR3 | A pasted ad gets checked results | 3.5 h | at least 0.8 h, fix round included (commit times, start unknown) | VERIFIED (after fix round 1) |
 | PR4 | The 10 ads pass, old design | 5 h | not measured (two rounds and fix round 1) | NOT VERIFIED, merged on 2026-12-16 with the eval failing. Superseded by PR6 and PR8 |
 | PR5 | The checks run on macOS, and without an API key | 1 h | about 0.25 h (hand-out to report) | VERIFIED, merged (GitHub PR #5) |
-| PR6 | Code matches terms through the alias file | 2 h | | |
+| PR6 | Code matches terms through the alias file | 2 h | about 0.4 h over two sessions (loop log) | VERIFIED, merged (GitHub PR #6) |
 | PR7 | Result layout, Bulgarian, friendly lines, sample | 1.25 h | | |
 | PR8 | The 10 ads pass with the real AI | 2.5 h | | |
 | PR9 | Public Vercel URL | 1.5 h | | |
@@ -49,11 +49,17 @@ From plan review 1 of the new plan. They override `PLAN.md` where the two differ
 6. (PR5 review) Two `with-stub` runs that start in the same second crash. Run them one after the other. Fix it in `with-stub.mjs` only if a PR6 box hits it.
 7. The question about the alias draft goes under "For the user to approve" in the report, not under "Needs the user". It does not stop the PR.
 
+**PR7**
+1. PR7 replaces text that the `results` driver reads. Keep that driver correct on the new page and run it once on the final commit, because PR8 L2 uses it.
+2. Write each stub answer for a new ad as a careful extractor would answer: only technical terms, spelled as in the ad. Do not change `match.ts` or `docs/skill_aliases.json` to make a box pass.
+
 **PR8**
 1. Add the seconds column first and use it for the parent's baseline run as well.
 2. Tests may change when an approved alias requires it. Report a bug in `match.ts` or `text.ts` to the manager, do not tune around it.
 3. For the stop rule, "the same kind of error" means the same cause and the same term, counted with the trial aliases applied.
 4. (PR5 review) A key is on the machine from here on. Write `--ai stub` with a space: `--ai=stub` silently starts the real AI. Check that `launch` prints the AI you meant before you drive it.
+5. (PR6 review) `findWords` accepts a fragment of a dotted or slashed name: if the AI returns "JS" for "Vue.js", or "SQL" for "PL/SQL", the page shows a false "Yes". If the eval or a probe shows this, report it to the manager with the ad label and the term. `HTML/CSS` must still split.
+6. (PR6 review) Put the entries named under "Needed from the user" into the one list of alias changes, unless the user has already decided them.
 
 **PR9**
 1. If the user decides to go on under PR8's stop rule, PR8 is merged with the approved alias file before the repo is imported into Vercel.
@@ -64,12 +70,13 @@ From plan review 1 of the new plan. They override `PLAN.md` where the two differ
 | What | Before |
 |------|--------|
 | `.env.local` on the Mac with `ANTHROPIC_API_KEY` and `ADS_DIR`, the 10 ads and their expected files | PR8 starts, by 2 January at the latest |
-| Approve or correct `docs/skill_aliases.json` (drafted in PR6), and say whether MySQL and PostgreSQL also prove "SQL" | PR8 is accepted |
+| Approve or correct `docs/skill_aliases.json` (on `main` since PR6), and say whether MySQL and PostgreSQL also prove "SQL". `docs/reports/PR6.md` lists the entries to look at first. The PR6 review adds these. Missing: "бази от данни", "релационни бази от данни", "БД" on the database lines, and "CD" next to "CI". Too broad: "third-party API" for LLM APIs, "AI assistant" for Claude Code, "tracing" for Arize Phoenix, "UI компоненти" for shadcn/ui | PR8 is accepted |
 | Vercel: import, API key, production domain, bypass secret in `.env.local`, CLI login. Import only after PR8 is merged | PR9 starts |
 
 ## Look at when done
 
 - The wording of the Bulgarian labels (PR7).
+- The look of the page, the friendly lines and the sample ad (PR7).
 
 ## Issue list
 
@@ -133,6 +140,11 @@ Found but not fixed. Revisit after the MVP.
 | PR5 report | `PLAN.md` still says not to edit the five live ads before PR5; out of date now | MINOR | next plan run |
 | PR5 report | A changed live ad does not make its stub answer fail by itself | MINOR | log only, documented in `features/results.md` |
 | PR5 report | `with-stub` on Windows would break an argument with a space (inferred, not run) | MINOR | log only |
+| PR6 review | `findWords` (`src/domain/text.ts`) counts "JS" in "Vue.js" and "SQL" in "PL/SQL" as whole words; a false "Yes" only if the AI returns the fragment | MINOR | PR8 condition 5 |
+| PR6 review | Alias draft lacks common Bulgarian database forms and has a few broad entries | MINOR | the user decides with the draft, PR8 condition 6 |
+| PR6 review | The report says the draft covers German; it covers German only for database terms | MINOR | log only |
+| PR6 review | `.verify/` run paths appear in pasted command output in the report | MINOR | log only, the folder is ignored and holds nothing public |
+| PR6 report | `findWords` shows a letter plus accent as one composed character | MINOR | log only |
 
 ## For the plan review
 
@@ -201,3 +213,6 @@ One line per event: plan approved, verdict for a PR, fix round opened, cut.
 - 2026-12-22: the PR6 lead was cut off by the usage limit at 20:54, before it wrote a report. This is not an error stop. Its work is in the worktree `../check-me-against-your-job-pr6`, branch `pr6/alias-matching`, head edb2762, clean, 5 commits, not pushed. Hand PR6 out again to a fresh lead that continues in that worktree and does not start over.
 - 2026-12-22: the user asked to continue with fewer tests. Recorded under Conditions, 'Fewer tests'. Put it into every hand-out and every reviewer brief from PR6 on.
 - 2026-12-22: PR6 handed out again (auto), because the first lead never reported. A fresh lead continues in `../check-me-against-your-job-pr6` at edb2762. Checked before the hand-out: all five planned changes are committed, the worktree is clean, and `npm run verify` passes there in 10.5 s. Left to do: check the code against the unit boxes and conditions, run live boxes L1, L2, L3, L5 and L6, write the report, tick the boxes, open the GitHub PR. This is not a fix round.
+- 2026-12-22: PR6 VERIFIED. Head 0b51fc7, checked against main ec8affa. A fresh reviewer ran `npm run verify` (exit 0, 225 tests), L1 and L3 in its own clone, and checked L2, L5 and L6 from the evidence. L4, P1 and P2 are skipped by the user's decision. No blocking findings, 5 MINOR logged.
+- 2026-12-22: PR6 merged (GitHub PR #6, merge commit 990b729). Nothing landed on main after the verdict, and main differs from the reviewed head only in this file. PR6 has no post-merge boxes. The remote branch is deleted; the local branch stays because its worktree still uses it.
+- 2026-12-22: PR7 handed out (auto). It needs no key, no ads and no other input. PR8 is next and does need them: `.env.local` is still missing on the Mac, so the loop stops after PR7 unless it is there by then.
