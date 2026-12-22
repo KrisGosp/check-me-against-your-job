@@ -13,8 +13,8 @@ This folder is the maintained source for verifying what a visitor can do on the 
 ## Driving conventions
 
 - Start every recipe from a freshly loaded page.
-- Use the accessible names: the `Job ad` textbox, the `Check` button, and the `alert` inside the form. Read results through the `data-results`, `data-result`, `data-term` and `data-line` attributes.
-- Use made-up ad text only. No real ad, company, or ad name goes into a command, a script, or evidence. The `results` feature reads the five made-up ads in `scripts/live-ads.mjs`, the made-up ad without skills in `scripts/stub-answers.mjs`, or one real ad from `--ad-file` outside the repo, and never prints ad text. Its screenshots and responses stay in the ignored `.verify/`. The `eval` feature reads the real ads in `ADS_DIR`, prints them only as `ad 01` to `ad 10`, and keeps their file names and terms in the ignored `.verify/`.
+- Use the accessible names: the `Job ad` textbox, the `Check` and `Try a sample` buttons, and the `alert` inside the form. Read results through the `data-` attributes that `../SKILL.md` lists under "Drive".
+- Use made-up ad text only. No real ad, company, or ad name goes into a command, a script, or evidence. The `results` feature reads the five made-up ads in `scripts/live-ads.mjs`, the made-up ad without skills in `scripts/stub-answers.mjs`, or one real ad from `--ad-file` outside the repo, and never prints ad text. The `languages-and-sample` feature reads only made-up ads: the sample ad, the first live ad, and four ads in `scripts/stub-answers.mjs`. Screenshots and responses stay in the ignored `.verify/`. The `eval` feature reads the real ads in `ADS_DIR`, prints them only as `ad 01` to `ad 10`, and keeps their file names and terms in the ignored `.verify/`.
 - Each check in a recipe is one `check(...)` predicate in the driver, so `result.md` lists it as PASS or FAIL.
 
 ## Proof and skip reporting
@@ -33,6 +33,7 @@ Each feature file starts with an H1 title and one paragraph about the visible be
 - [Input limits](./limits.md) covers the length refusal and the hourly rate refusal, and on the stub AI the number of AI requests.
 - [Settings](./settings.md) covers a worktree server reading the main checkout's `.env.local`.
 - [Results](./results.md) covers the checked results for the five live ads in `scripts/live-ads.mjs`, for an ad without technical skills, or for one ad from a file.
+- [Languages and sample](./languages-and-sample.md) covers "Try a sample", and the labels, level meanings and friendly lines in the language of the ad.
 - [Request](./request.md) covers what the app sent to the AI in the earlier drives of a stub run: one request per check, and nothing about the person's skills in it.
 - [Stub](./stub.md) covers the stub AI refusing an ad that is not in its table.
 - [Build trace](./build-trace.md) covers the skill list and the alias file shipping with the built route, and no other file from `docs/`. It reads a build output through `scripts/build-trace.mjs`, not the page.

@@ -1,11 +1,11 @@
 ---
 name: verify-job-check
-description: Drive the "Check me against your job ad" Next.js page and its POST /api/check route in a real browser (installed Chrome or Edge through playwright-core) on a fresh local server, and capture evidence in .verify/. Use for every live or perf box in docs/PLAN.md from PR2 on, or whenever you need proof that the page, the route, the input limits, the checked results, the AI request, the build trace, the eval over the real ads, or settings loading work.
+description: Drive the "Check me against your job ad" Next.js page and its POST /api/check route in a real browser (installed Chrome or Edge through playwright-core) on a fresh local server, and capture evidence in .verify/. Use for every live or perf box in docs/PLAN.md from PR2 on, or whenever you need proof that the page, the route, the input limits, the checked results, their language, the sample ad, the AI request, the build trace, the eval over the real ads, or settings loading work.
 ---
 
 # Verify job-check
 
-The app is one page with a paste box (`Job ad`), a `Check` button, and a message line (`role="alert"` inside the form). The button posts `{ ad }` to `/api/check`. The route refuses an empty ad, an ad over 10,000 characters, and the 11th check per visitor per hour. An accepted ad goes to the AI, which only returns the technical terms of the ad and its language. Code then finds the skill lines for each term. The AI is the real AI (`ANTHROPIC_API_KEY` from the main checkout's `.env.local`), or the stub AI, which needs no key. The results appear below the form in a block with `data-results` and `lang`. The rate limit lives in server memory, so every run starts its own fresh server. Never drive a server this skill did not start.
+The app is one page with a paste box (`Job ad`), a `Check` button, a `Try a sample` button, and a message line (`role="alert"` inside the form). `Check` posts `{ ad }` to `/api/check`. `Try a sample` fills the box with a made-up ad and posts that. The route refuses an empty ad, an ad over 10,000 characters, and the 11th check per visitor per hour. An accepted ad goes to the AI, which only returns the technical terms of the ad and its language. Code then finds the skill lines for each term. The AI is the real AI (`ANTHROPIC_API_KEY` from the main checkout's `.env.local`), or the stub AI, which needs no key. The results appear below the form, under the English heading "Results", in a block with `data-results` and `lang`. Every label in that block is in the language of `lang`. The rate limit lives in server memory, so every run starts its own fresh server. Never drive a server this skill did not start.
 
 All commands run from the repo root (main checkout or worktree). `$S` below is `.claude/skills/verify-job-check/scripts`. Every helper prints what it did and exits non-zero on failure.
 
@@ -68,7 +68,7 @@ node $S/drive.mjs --feature <name> [--run <id>] [--case <case>] [--headed] [--ch
 
 `drive.mjs` is generic. It opens an installed Chrome (falls back to Edge, no browser download), grants clipboard access, opens the page, records every `/api/` response, and calls the default export of `../features/<name>.mjs` with `{ page, server, dir, args, responses, check, shot, serverLog, aiRequests }`. A feature calls `check(name, pass, detail)` once per predicate and `shot(name)` after each user action. `aiRequests()` returns the parsed lines of the stub's log, or `undefined` on the real AI. The result title and the `ai` field of `result.json` say "stub AI" or "real AI". To add a feature, write `features/<name>.mjs` and `features/<name>.md`, and list it in `features/README.md`.
 
-Stable handles: `getByRole("textbox", { name: "Job ad" })`, `getByRole("button", { name: "Check" })`, `locator("form").getByRole("alert")`, and for results `[data-results]` (with `lang`), `[data-result]` (`data-status`, `data-nice-to-have`), `[data-term]`, and `[data-line]` (`data-skill`, `data-category`, `data-level`). Next.js adds its own empty `alert` (the route announcer), so always scope the alert to the form.
+Stable handles: `getByRole("textbox", { name: "Job ad" })`, `getByRole("button", { name: "Check" })`, `getByRole("button", { name: "Try a sample" })`, `locator("form").getByRole("alert")`, and for results `[data-results]` (with `lang`), `[data-result]` (`data-status`, `data-nice-to-have`), `[data-term]`, and `[data-line]` (`data-skill`, `data-category`, `data-level`). The displayed labels have their own handles: `[data-label="status"]`, `[data-label="nice-to-have"]`, `[data-label="level"]` (in a `[data-line]`), `[data-friendly]` (in a missing result), and `[data-level-meanings]` (present when a result is "Yes"). Next.js adds its own empty `alert` (the route announcer), so always scope the alert to the form.
 
 Features today, with the launch mode each uses:
 
@@ -77,6 +77,7 @@ Features today, with the launch mode each uses:
 | `limits` | `drive.mjs --feature limits [--case long\|rate]` | start (dev acceptable) |
 | `settings` | `drive.mjs --feature settings --expect NAME=value` | start from a worktree (dev acceptable) |
 | `results` | `drive.mjs --feature results` (5 AI checks), `--case no-skills` (1), or `--ad-file <path> --source <skill list>` (1, real AI only) | start |
+| `languages-and-sample` | `drive.mjs --feature languages-and-sample` (6 AI checks), or `--case sample\|live-ad\|bulgarian\|german\|injection\|no-skills-bulgarian` (1) | start |
 | `request` | `drive.mjs --feature request --source <skill list> --aliases <alias file>`, after the other drives of the run (no AI check) | start with `--ai stub` (dev acceptable) |
 | `stub` | `drive.mjs --feature stub` | start with `--ai stub` (dev acceptable) |
 | build trace | `build-trace.mjs [--cwd <checkout>] [--expect <file,file>]` after `npm run build` | no server |
@@ -87,7 +88,7 @@ Features today, with the launch mode each uses:
 
 Each drive writes `.verify/<run-id>/<feature>[-<case>]-<timestamp>/` with numbered screenshots of each action and its result, `aria.txt` (ARIA snapshot of the final page), `responses.json` (status and body of each `/api/` response), and `result.json` plus `result.md` with PASS or FAIL per predicate. The run folder keeps `server.json`, `server.log`, `build.log`, `doctor/`, `cleanup.json`, and on a stub run `ai-requests.jsonl` and `ai-stub.log`. `.verify/` is gitignored.
 
-Proof standards: drive the real page as a user does (paste, click), not the route alone, unless the box is a perf probe. Capture the action and the resulting state. Pair what the page shows with the route's status and body. Use made-up ad text only, never a real ad or ad name. The `results` feature checks the five made-up ads in `scripts/live-ads.mjs`, or with `--case no-skills` one more from `scripts/stub-answers.mjs`. With `--ad-file` it is the one exception: it reads one real ad outside the repo, and prints only skill names and counts. The eval is the other exception: it reads the real ads in `ADS_DIR` and prints each only as a label.
+Proof standards: drive the real page as a user does (paste, click), not the route alone, unless the box is a perf probe. Capture the action and the resulting state. Pair what the page shows with the route's status and body. Use made-up ad text only, never a real ad or ad name. The `results` feature checks the five made-up ads in `scripts/live-ads.mjs`, or with `--case no-skills` one more from `scripts/stub-answers.mjs`. The `languages-and-sample` feature checks the sample ad of the page, the first of those five, and four more from `scripts/stub-answers.mjs`. `results --ad-file` is one exception: it reads one real ad outside the repo, and prints only skill names and counts. The eval is the other: it reads the real ads in `ADS_DIR` and prints each only as a label.
 
 ## Cleanup
 
@@ -110,7 +111,7 @@ It kills only the recorded process trees, the server and then the stub AI if the
 | `scripts/cleanup.mjs` | `node $S/cleanup.mjs --run <id>` |
 | `scripts/with-stub.mjs` | `node $S/with-stub.mjs npm run measure` |
 | `scripts/stub-ai.mjs` | started by `launch.mjs --ai stub` and `with-stub.mjs` |
-| `scripts/stub-answers.mjs` | the stub's two tables, the short ad that `limits`, `settings` and `stub` submit, and the ad of `results --case no-skills` |
+| `scripts/stub-answers.mjs` | the stub's two tables, the short ad that `limits`, `settings` and `stub` submit, the ad of `results --case no-skills`, and four ads of `languages-and-sample`. The sample ad comes from `src/domain/sample-ad.ts` |
 | `scripts/request-rules.mjs` | what the AI request must not hold outside the ad: used by the `request` feature and by `npm test` |
 | `scripts/serve.mjs` | started by `launch.mjs` on Windows only |
 | `scripts/lib.mjs` | shared code: args, run folders, process tree, result writer |

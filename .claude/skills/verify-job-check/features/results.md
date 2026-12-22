@@ -1,6 +1,6 @@
 # Results
 
-A visitor pastes a job ad and sees each technical skill as "Yes", with every proving line, its category, and its level word, or as "Not on my list". Nice-to-have skills carry a "Nice to have" label. Non-tech requirements do not appear. The results block carries `lang="en"` or `lang="bg"`. An ad without technical skills shows "This ad names no technical skills." Every check calls the AI once. The AI returns only terms, and code finds the lines.
+A visitor pastes a job ad and sees each technical skill as "Yes", with every proving line, its category, and its level word, or as "Not on my list" with a friendly line. Nice-to-have skills carry a "Nice to have" label. Non-tech requirements do not appear. The results block carries `lang="en"` or `lang="bg"`. An ad without technical skills shows "This ad names no technical skills." [Languages and sample](./languages-and-sample.md) checks the exact labels, the level meanings and the friendly lines in both languages. Every check calls the AI once. The AI returns only terms, and code finds the lines.
 
 ## Sub-features
 
@@ -35,7 +35,7 @@ Preconditions:
 
 `node $S/drive.mjs --run <id> --feature results --case no-skills` submits one made-up ad from `scripts/stub-answers.mjs` that asks for no technical skill (one AI call).
 
-- **Predicates:** HTTP 200 with a results block and no alert. No result items. The block reads "This ad names no technical skills."
+- **Predicates:** HTTP 200 with a results block and no alert. No result items. The block says only "This ad names no technical skills."
 - **Proof.** `.verify/<id>/results-no-skills-<timestamp>/`: `01-ad-no-skills.png`, `responses.json`, `aria.txt`, `result.md`.
 
 ### One ad from a file
@@ -52,6 +52,7 @@ Preconditions:
 - Keep a real ad outside this repo and pass its path. Never copy it in.
 - The ad 1 predicates find items by splitting the ad on ", ". If that ad's wording in `scripts/live-ads.mjs` changes, update the driver.
 - A pass on the stub AI proves that the page and the route show a correct answer correctly. It does not prove that the real AI gives that answer.
+- `languages-and-sample.mjs` imports `submit`, `runCheck`, `first`, `noSkills` and the shared checks from `results.mjs`. Run both features after a change to one of them.
 - If you change a live ad, change its answer in `scripts/stub-answers.mjs` too.
 - Without `--stray`, the stub gives the correct answer for ad 3, so the run does not show what the app does with a made-up term. `result.md` then has no line for it.
 - The real AI can vary between runs. Report every failing run. Tune the prompt for general rules only, never for one ad.
