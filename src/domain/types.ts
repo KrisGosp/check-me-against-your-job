@@ -4,6 +4,11 @@ export type Skill = { name: string; category: string; level: Level };
 export type SkillSource = { text: string; skills: ReadonlyMap<string, Skill> };
 export type Language = "en" | "bg";
 
+// The alias file is an array of these, so a repeated skill line can be refused.
+export type AliasEntry = { skill: string; aliases: string[]; broader: string[] };
+// comparable() of a skill name, an alias or a broader term, to the lines that prove it, strongest first.
+export type TermIndex = ReadonlyMap<string, readonly [Skill, ...Skill[]]>;
+
 // What the model said. Nothing here is trusted.
 // term is copied from the ad as written, never translated.
 export type Claim = { term: string; niceToHave: boolean; quotes: string[] };

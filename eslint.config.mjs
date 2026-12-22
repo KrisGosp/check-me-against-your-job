@@ -4,7 +4,7 @@ import nextTs from "eslint-config-next/typescript";
 
 const boundaries = {
 	domain: { folders: [], packages: [] },
-	source: { folders: ["domain"], packages: ["node:fs", "node:path"] },
+	source: { folders: ["domain"], packages: ["node:fs", "node:path", "zod"] },
 	ai: { folders: ["domain"], packages: ["@anthropic-ai/sdk", "zod"] },
 	server: { folders: ["domain", "source", "ai"], packages: [] },
 	ui: { folders: ["domain"], packages: ["react"] },

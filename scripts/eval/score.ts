@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { comparable, findWords } from "@/domain/text";
 import type { Language, Result } from "@/domain/types";
 
 export type Mention = { name: string; within: string };
@@ -43,35 +44,13 @@ const expectedSchema = z
 	})
 	.strict();
 
-function normalize(text: string): string {
-	return text
-		.normalize("NFC")
-		.toLowerCase()
-		.replace(/\s+/gu, " ")
-		.replace(/^[^\p{L}\p{N}#+]+|[^\p{L}\p{N}#+]+$/gu, "");
-}
-
-const WORD_CHAR = /[\p{L}\p{M}\p{N}_#+]/u;
-
-function containsWords(haystack: string, needle: string): boolean {
-	const hay = normalize(haystack);
-	const word = normalize(needle);
-	if (word === "") return false;
-	for (let at = hay.indexOf(word); at !== -1; at = hay.indexOf(word, at + 1)) {
-		const before = hay[at - 1] ?? " ";
-		const after = hay[at + word.length] ?? " ";
-		if (!WORD_CHAR.test(before) && !WORD_CHAR.test(after)) return true;
-	}
-	return false;
-}
-
-const matchesMention = (term: string, { name, within }: Mention) => containsWords(term, name) && containsWords(within, term);
+const matchesMention = (term: string, { name, within }: Mention) => findWords(term, name) !== undefined && findWords(within, term) !== undefined;
 
 function mentionProblems({ name, within }: Mention, ad: string): string[] {
 	return [
-		!containsWords(ad, name) && `name "${name}" is not in the ad`,
-		!containsWords(ad, within) && `within "${within}" is not in the ad`,
-		!containsWords(within, name) && `name "${name}" is not inside within "${within}"`,
+		!findWords(ad, name) && `name "${name}" is not in the ad`,
+		!findWords(ad, within) && `within "${within}" is not in the ad`,
+		!findWords(within, name) && `name "${name}" is not inside within "${within}"`,
 	].filter((problem) => problem !== false);
 }
 
@@ -107,7 +86,7 @@ export function scoreCheck(expected: Expected, ad: string, check: Check): Score 
 	const yes: Yes[] = check.results.flatMap((result) =>
 		result.status === "yes" ? [{ term: result.term, niceToHave: result.niceToHave, lines: result.lines.map((line) => line.name) }] : [],
 	);
-	const termsNotInAd = yes.filter((result) => !containsWords(ad, result.term));
+	const termsNotInAd = yes.filter((result) => !findWords(ad, result.term));
 	const mentions = expected.yes.flatMap((entry) => entry.mentions.map((mention) => ({ entry, mention })));
 	const candidatesOf = (result: Yes) => mentions.flatMap((slot, index) => (matchesMention(result.term, slot.mention) ? [index] : []));
 	const errorsAgainst = (result: Yes) =>
@@ -119,7 +98,7 @@ export function scoreCheck(expected: Expected, ad: string, check: Check): Score 
 
 	const terms = yes
 		.filter((result) => !termsNotInAd.includes(result))
-		.map((result) => ({ result, text: normalize(result.term), errors: errorsAgainst(result), lines: result.lines.join("\n") }))
+		.map((result) => ({ result, text: comparable(result.term), errors: errorsAgainst(result), lines: result.lines.join("\n") }))
 		.sort(
 			(a, b) =>
 				compare(a.text, b.text) ||
@@ -163,7 +142,7 @@ export function scoreCheck(expected: Expected, ad: string, check: Check): Score 
 		quotesNotFound: check.rejected,
 		termsNotInAd: termsNotInAd.map(shown),
 		nonTechShown: check.results
-			.filter((result) => expected.nonTech.some((nonTech) => containsWords(result.term, nonTech)))
+			.filter((result) => expected.nonTech.some((nonTech) => findWords(result.term, nonTech)))
 			.map((result) => result.term),
 		wrongNiceToHave: matchedTerms
 			.filter(({ result, entries }) => entries.some((entry) => entry.niceToHave !== result.niceToHave))
