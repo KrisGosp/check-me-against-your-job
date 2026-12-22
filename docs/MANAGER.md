@@ -14,7 +14,7 @@ Estimates are the manager's own, with about 25% buffer. They are session time, b
 | PR2 | Page, route, input limits, verify skill | 3 h | not measured (3 fix rounds) | VERIFIED (after fix round 3) |
 | PR3 | A pasted ad gets checked results | 3.5 h | at least 0.8 h, fix round included (commit times, start unknown) | VERIFIED (after fix round 1) |
 | PR4 | The 10 ads pass, old design | 5 h | not measured (two rounds and fix round 1) | NOT VERIFIED, merged on 2026-12-16 with the eval failing. Superseded by PR6 and PR8 |
-| PR5 | The checks run on macOS, and without an API key | 1 h | | |
+| PR5 | The checks run on macOS, and without an API key | 1 h | about 0.25 h (hand-out to report) | VERIFIED, merged (GitHub PR #5) |
 | PR6 | Code matches terms through the alias file | 2 h | | |
 | PR7 | Result layout, Bulgarian, friendly lines, sample | 1.25 h | | |
 | PR8 | The 10 ads pass with the real AI | 2.5 h | | |
@@ -36,11 +36,14 @@ From plan review 1 of the new plan. They override `PLAN.md` where the two differ
 3. The prompt rules that are kept contain "REST API" and "CI/CD". Reword them in `extractor.ts`. Do not drop an alias to make U7 pass.
 4. Adapt `scripts/measure.ts` and `scripts/eval/**` in the same commit that replaces the matcher, so `npm run verify` stays green after each commit.
 5. Probes 6 and 7 check the exact set of shown terms. A unit test shows that "TypeScript" maps to its line.
+6. (PR5 review) Two `with-stub` runs that start in the same second crash. Run them one after the other. Fix it in `with-stub.mjs` only if a PR6 box hits it.
+7. The question about the alias draft goes under "For the user to approve" in the report, not under "Needs the user". It does not stop the PR.
 
 **PR8**
 1. Add the seconds column first and use it for the parent's baseline run as well.
 2. Tests may change when an approved alias requires it. Report a bug in `match.ts` or `text.ts` to the manager, do not tune around it.
 3. For the stop rule, "the same kind of error" means the same cause and the same term, counted with the trial aliases applied.
+4. (PR5 review) A key is on the machine from here on. Write `--ai stub` with a space: `--ai=stub` silently starts the real AI. Check that `launch` prints the AI you meant before you drive it.
 
 **PR9**
 1. If the user decides to go on under PR8's stop rule, PR8 is merged with the approved alias file before the repo is imported into Vercel.
@@ -110,6 +113,16 @@ Found but not fixed. Revisit after the MVP.
 | PROJECT review 4 | Deadline 22 December leaves about 11 h at 10 h a week for the PR4 rewrite, alias approval, PR5 and PR6; PLAN.md lines 94, 224, 238 still describe the old design | MINOR | the new plan run replaces them; re-estimate at plan review and move scope to the later list if it does not fit |
 | PROJECT review 4 | Whether a broader term (e.g. MySQL proves "SQL") may equal another skill line's name is not stated | MINOR | settle in the alias file review |
 | PR4 review | The route's `maxDuration` must fit the final matcher timeout on Vercel | MINOR | PR6 hand-out: check |
+| PR5 review | Two `with-stub` runs started in the same second crash with `EEXIST` (`with-stub.mjs`, run id has one-second resolution) | MINOR | PR6 condition 6 |
+| PR5 review | `kill` on `with-stub` leaves its command running; no signal is forwarded | MINOR | log only |
+| PR5 review | `launch.mjs --ai=stub` silently starts the real AI, because unknown argument names are not refused | MINOR | PR8 condition 4 |
+| PR5 review | `measure` lines and the eval details file from a stub run carry no "stub AI" label; only the last `with-stub` line says it | MINOR | log only |
+| PR5 review | A client that aborts mid-request crashes the stub (`stub-ai.mjs`) | MINOR | log only |
+| PR5 review | The stub checks only the ad text, not the model, system prompt or schema of the request | MINOR | PR6 U7 and L3 check the request; PR8 uses the real AI |
+| PR5 review | The report's L4 command leaves out `ADS_DIR` | MINOR | log only |
+| PR5 report | `PLAN.md` still says not to edit the five live ads before PR5; out of date now | MINOR | next plan run |
+| PR5 report | A changed live ad does not make its stub answer fail by itself | MINOR | log only, documented in `features/results.md` |
+| PR5 report | `with-stub` on Windows would break an argument with a space (inferred, not run) | MINOR | log only |
 
 ## For the plan review
 
@@ -172,3 +185,6 @@ One line per event: plan approved, verdict for a PR, fix round opened, cut.
 - 2026-12-22: the plan run finished and pushed the new PLAN.md (PR5 to PR9).
 - 2026-12-22: plan approved. Plan review 1: PASS, no blocking findings, 10 MINOR (all written as conditions). The reviewer ran `npm ci` and `npm run verify` on a scratch copy on the Mac: exit 0, 144 tests. Old approval conditions replaced: the order is in the plan, the preview and rollback rules are in PR9.
 - 2026-12-22: PR5 handed out (auto). It needs no key, no ads and no other input.
+- 2026-12-22: PR5 VERIFIED. Head 03599d8, checked against main f0398fe. A fresh reviewer reran every box (U1, U2, L1 to L4, P1) in its own clone, all passed, no blocking findings, 7 MINOR logged. `npm run verify` median 8.45 s against the 60 s limit.
+- 2026-12-22: PR5 merged (GitHub PR #5, merge commit ff909cc). Nothing landed on main in between, and main is identical to the reviewed head. PR5 has no post-merge boxes.
+- 2026-12-22: PR6 handed out (auto). It needs no key, no ads and no other input. PR7 needs none either; PR8 is where the missing inputs stop the work.
