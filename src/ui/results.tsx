@@ -1,30 +1,42 @@
 import { labels } from "@/domain/labels";
-import type { Language, Result } from "@/domain/types";
+import type { Language, Level, Result } from "@/domain/types";
+
+const STRONGEST_FIRST: readonly Level[] = [3, 2, 1];
 
 export function Results({ language, results }: { language: Language; results: Result[] }) {
+	const text = labels[language];
 	return (
-		<section aria-label="Results" lang={language} data-results="">
-			{results.length === 0 ? (
-				<p>{labels.noTechnicalSkills}</p>
-			) : (
-				<ul>
-					{results.map((result, index) => (
-						<li key={index} data-result="" data-status={result.status} data-nice-to-have={String(result.niceToHave)}>
-							<strong data-term="">{result.term}</strong>: {result.status === "yes" ? labels.yes : labels.missing}
-							{result.niceToHave && ` (${labels.niceToHave})`}
-							{result.status === "yes" && (
-								<ul>
-									{result.lines.map((line) => (
-										<li key={line.name} data-line="" data-skill={line.name} data-category={line.category} data-level={line.level}>
-											{line.name}, {line.category}, {labels.levels[line.level]}
-										</li>
-									))}
-								</ul>
-							)}
-						</li>
-					))}
-				</ul>
-			)}
+		<section aria-labelledby="results-heading">
+			<h2 id="results-heading">Results</h2>
+			<div lang={language} data-results="">
+				{results.length === 0 && <p>{text.noTechnicalSkills}</p>}
+				{results.some((result) => result.status === "yes") && (
+					<ul data-level-meanings="">
+						{STRONGEST_FIRST.map((level) => (
+							<li key={level}>{`${text.levels[level].word}: ${text.levels[level].meaning}`}</li>
+						))}
+					</ul>
+				)}
+				{results.length > 0 && (
+					<ul>
+						{results.map((result, index) => (
+							<li key={index} data-result="" data-status={result.status} data-nice-to-have={String(result.niceToHave)}>
+								<strong data-term="">{result.term}</strong> <span data-label="status">{text[result.status]}</span>{" "}
+								{result.niceToHave && <span data-label="nice-to-have">{text.niceToHave}</span>}
+								{result.status === "yes" && (
+									<ul>
+										{result.lines.map((line) => (
+											<li key={line.name} data-line="" data-skill={line.name} data-category={line.category} data-level={line.level}>
+												{line.name}, {line.category}, <span data-label="level">{text.levels[line.level].word}</span>
+											</li>
+										))}
+									</ul>
+								)}
+							</li>
+						))}
+					</ul>
+				)}
+			</div>
 		</section>
 	);
 }
