@@ -17,6 +17,7 @@ import {
 	parseExpected,
 	parseMentions,
 	scoreCheck,
+	shownDifferences,
 } from "./score";
 
 const MIN_ADS = 10;
@@ -78,13 +79,15 @@ function loadAds(): AdCase[] {
 	return cases;
 }
 
-type ProbeCase = { number: number; ad: string; expected: Expected; notOnList: Mention[] };
+type ProbeCase = { number: number; ad: string; expected: Expected; notOnList: Mention[]; shown?: string[] };
 
 function loadProbes(): ProbeCase[] {
 	return PROBES.flatMap((probe, index) => {
 		const expected = parseExpected(probe.expected, probe.ad, skillNames);
 		const notOnList = parseMentions(probe.notOnList, probe.ad);
-		if (expected.ok && notOnList.ok) return [{ number: index + 1, ad: probe.ad, expected: expected.value, notOnList: notOnList.value }];
+		if (expected.ok && notOnList.ok) {
+			return [{ number: index + 1, ad: probe.ad, expected: expected.value, notOnList: notOnList.value, shown: probe.shown }];
+		}
 		const list = [...(expected.ok ? [] : expected.problems), ...(notOnList.ok ? [] : notOnList.problems)];
 		problems.push(`probe ${index + 1} refused: ${list.join("; ")}`);
 		return [];
@@ -131,7 +134,7 @@ async function runAds(cases: AdCase[]) {
 
 const shown = ({ term, lines }: { term: string; lines: string[] }) => `${term} [${lines.join(", ")}]`;
 
-function probeErrors(score: Score, notShown: Mention[]): string[] {
+function probeErrors(score: Score, notShown: Mention[], differences: string[]): string[] {
 	const parts: [string, string[]][] = [
 		["missed Yes", score.missedYes],
 		["false Yes", score.falseYes.map(shown)],
@@ -140,6 +143,7 @@ function probeErrors(score: Score, notShown: Mention[]): string[] {
 		["non-tech shown", score.nonTechShown],
 		["wrong nice-to-have", score.wrongNiceToHave],
 		["not shown as Not on my list", notShown.map((mention) => mention.name)],
+		["not exactly the allowed terms", differences],
 		["language", score.language.got === score.language.expected ? [] : [languageCell(score.language)]],
 	];
 	return parts.filter(([, list]) => list.length > 0).map(([kind, list]) => `${kind}: ${list.join("; ")}`);
@@ -149,7 +153,7 @@ const describeResult = (result: Result) =>
 	result.status === "yes" ? `Yes ${shown({ term: result.term, lines: result.lines.map((line) => line.name) })}` : `Not on my list ${result.term}`;
 
 async function runProbes(probes: ProbeCase[]) {
-	for (const { number, ad, expected, notOnList } of probes) {
+	for (const { number, ad, expected, notOnList, shown: allowed } of probes) {
 		for (let run = 1; run <= PROBE_RUNS; run++) {
 			const name = `probe ${number} run ${run}`;
 			const { outcome, dropped } = await check(ad);
@@ -159,7 +163,7 @@ async function runProbes(probes: ProbeCase[]) {
 				continue;
 			}
 			const score = scoreCheck(expected, { language: outcome.language, results: outcome.results, dropped });
-			const errors = probeErrors(score, notShownMissing(notOnList, outcome.results));
+			const errors = probeErrors(score, notShownMissing(notOnList, outcome.results), allowed ? shownDifferences(allowed, outcome.results) : []);
 			if (errors.length > 0) problems.push(`${name}: ${errors.length} kinds of error`);
 			console.log(`${name}: ${errors.length > 0 ? "FAIL" : "PASS"}  ${outcome.language}  ${outcome.results.map(describeResult).join("; ") || "(no results)"}`);
 			for (const error of errors) console.log(`    ${error}`);

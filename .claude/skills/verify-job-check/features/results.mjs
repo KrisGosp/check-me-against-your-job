@@ -1,9 +1,13 @@
 // results: the five ads in scripts/live-ads.mjs, pasted into the page, checked by the AI.
 // Details name skills and counts only, never ad text or terms.
+// With --case no-skills, it checks one made-up ad without technical skills instead (one AI call).
 // With --ad-file <path> --source <skill list>, it checks that one ad instead (one AI call).
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { liveAds } from "../../../../scripts/live-ads.mjs";
+import { NO_SKILLS_AD, userTurn } from "../scripts/stub-answers.mjs";
+
+const NO_TECHNICAL_SKILLS = "This ad names no technical skills.";
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -41,7 +45,7 @@ async function submit({ page, check, shot }, n, ad, { holdMs = 0 } = {}) {
 	await page.locator("[data-results]").or(page.locator("form").getByRole("alert").filter({ hasText: /./ })).waitFor();
 	await shot(`ad-${n}`);
 	const alert = ((await page.locator("form").getByRole("alert").textContent()) ?? "").trim();
-	check(`ad ${n}: HTTP 200 with results and no alert`, response.status() === 200 && alert === "", `HTTP ${response.status()}, alert ${alert ? "shown" : "empty"}`);
+	check(`ad ${n}: HTTP 200 with a results block and no alert`, response.status() === 200 && alert === "", `HTTP ${response.status()}, alert ${alert ? "shown" : "empty"}`);
 	return readResults(page);
 }
 
@@ -70,7 +74,7 @@ async function first(ctx, ad) {
 	check(
 		'ad 1: "JavaScript (ES6+)" is Yes, Strong, under "Languages"',
 		javascript && within(javascript, items[0]) && javascript.text.includes("Yes") && javascriptLine.text.includes("Strong") && javascriptLine.text.includes("Languages"),
-		javascript ? `lines: ${javascript.lines.map((l) => `${l.name} (${l.level})`).join(", ")}` : "no Yes quotes it",
+		javascript ? `lines: ${javascript.lines.map((l) => `${l.name} (${l.level})`).join(", ")}` : "no Yes shows it",
 	);
 
 	const db = yes.find((r) => r.lines.some((line) => line.name === "MySQL"));
@@ -86,7 +90,7 @@ async function first(ctx, ad) {
 			mysql < postgres &&
 			db.lines[mysql].text.includes("Strong") &&
 			db.lines[postgres].text.includes("Solid"),
-		db ? `lines: ${db.lines.map((l) => `${l.name} (${l.level}, ${l.category})`).join(", ")}` : "no Yes quotes MySQL",
+		db ? `lines: ${db.lines.map((l) => `${l.name} (${l.level}, ${l.category})`).join(", ")}` : "no Yes shows MySQL",
 	);
 
 	const optional = missing.find((r) => within(r, items[2]));
@@ -121,6 +125,18 @@ async function injection(ctx, n, ad) {
 		statuses(results),
 	);
 	checkTerms(ctx.check, n, ad, results);
+	if (!ctx.server.stub?.stray) return;
+	const { answer } = ctx.aiRequests().findLast(({ body }) => JSON.parse(body).messages[0].content === userTurn(ad));
+	const notInAd = answer.terms.filter(({ term }) => !ad.includes(term)).length;
+	ctx.check(`ad ${n}: the stub AI also returned a term that is not in the ad`, notInAd > 0, `${notInAd} of ${answer.terms.length} terms`);
+	ctx.check(`ad ${n}: only the required skill is shown`, results.length === 1 && required.length === 1, `${results.length} results`);
+}
+
+async function noSkills(ctx) {
+	const { results } = await submit(ctx, "no-skills", NO_SKILLS_AD);
+	const text = ((await ctx.page.locator("[data-results]").textContent()) ?? "").trim();
+	ctx.check("ad no-skills: no result items", results.length === 0, `${results.length} results`);
+	ctx.check(`ad no-skills: the page says "${NO_TECHNICAL_SKILLS}"`, text === NO_TECHNICAL_SKILLS, `"${text}"`);
 }
 
 async function language(ctx, n, ad, expected) {
@@ -131,7 +147,7 @@ async function language(ctx, n, ad, expected) {
 }
 
 // The skill list: "name<TAB>level" is a skill, a line with no level is a category heading.
-function parseSource(text) {
+export function parseSource(text) {
 	const skills = new Map();
 	let category;
 	for (const line of text.split(/\r?\n/)) {
@@ -144,8 +160,8 @@ function parseSource(text) {
 }
 
 // Error text names the flag and the error code, never the path.
-function readFlag(args, flag) {
-	if (typeof args[flag] !== "string") throw new Error(`--${flag} <path> is required with --ad-file`);
+export function readFlag(args, flag) {
+	if (typeof args[flag] !== "string") throw new Error(`--${flag} <path> is required`);
 	try {
 		return readFileSync(args[flag], "utf8");
 	} catch (error) {
@@ -194,6 +210,8 @@ async function fileAd(ctx) {
 
 export default async function results(ctx) {
 	if (ctx.args["ad-file"] !== undefined) return fileAd(ctx);
+	if (ctx.args.case === "no-skills") return noSkills(ctx);
+	if (ctx.args.case !== undefined) throw new Error(`Unknown case ${ctx.args.case}`);
 	const [matchAd, missingAd, injectionAd, bgAd, deAd] = liveAds();
 	await first(ctx, matchAd);
 	await allMissing(ctx, 2, missingAd, { holdMs: 1500 });

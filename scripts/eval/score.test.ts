@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Language, Result, Skill } from "@/domain/types";
-import { counts, errorCount, notShownMissing, parseExpected, parseMentions, scoreCheck } from "./score";
+import { counts, errorCount, notShownMissing, parseExpected, parseMentions, scoreCheck, shownDifferences } from "./score";
 
 const SKILLS = new Set(["SQL", "MySQL", "PostgreSQL", "MongoDB", "JavaScript", "Java", "HTML", "CSS", "React", "C", "C#", "C++"]);
 const ZERO = { missedYes: 0, falseYes: 0, wrongLines: 0, termsNotInAd: 0, nonTechShown: 0, wrongNiceToHave: 0 };
@@ -39,7 +39,7 @@ describe("scoreCheck", () => {
 		expect(errorCount(result)).toBe(2);
 	});
 
-	it("counts an unexpected Yes as false even when it quotes an approved line", () => {
+	it("counts an unexpected Yes as false even when it shows an approved line", () => {
 		const result = score(sqlAd, sqlExpected, [yes("SQL", ["MySQL"]), yes("Oracle", ["MySQL"])]);
 		expect(counts(result)).toEqual({ ...ZERO, falseYes: 1 });
 		expect(result.falseYes.map((shown) => shown.term)).toEqual(["Oracle"]);
@@ -203,5 +203,16 @@ describe("probes", () => {
 
 	it("refuses a listed term that is not in the ad", () => {
 		expect(parseMentions([{ name: "Vue" }], ad).ok).toBe(false);
+	});
+
+	it("accepts exactly the allowed terms, in any order, case and end punctuation", () => {
+		expect(shownDifferences(["React", "Rust"], [missing("rust."), yes("React", ["React"])])).toEqual([]);
+	});
+
+	it("reports every other shown term, Yes or not, and every allowed term that is absent", () => {
+		expect(shownDifferences(["Rust"], [yes("TypeScript", ["JavaScript"]), missing("Rust")])).toEqual(["TypeScript is shown"]);
+		expect(shownDifferences(["Rust"], [missing("Vue"), missing("Rust")])).toEqual(["Vue is shown"]);
+		expect(shownDifferences(["React", "Rust"], [missing("Rust")])).toEqual(["React is not shown"]);
+		expect(shownDifferences(["Rust"], [])).toEqual(["Rust is not shown"]);
 	});
 });

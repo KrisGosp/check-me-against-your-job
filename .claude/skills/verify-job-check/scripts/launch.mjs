@@ -1,5 +1,5 @@
 // Start a fresh server for one verification run and record it under .verify/<run-id>/.
-// Usage: node .claude/skills/verify-job-check/scripts/launch.mjs [--mode start|dev] [--ai real|stub] [--cwd <checkout>] [--run <id>] [--no-build]
+// Usage: node .claude/skills/verify-job-check/scripts/launch.mjs [--mode start|dev] [--ai real|stub] [--stray] [--cwd <checkout>] [--run <id>] [--no-build]
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
@@ -12,6 +12,8 @@ const mode = args.mode ?? "start";
 if (mode !== "start" && mode !== "dev") throw new Error(`--mode must be start or dev, not ${mode}`);
 const ai = args.ai ?? "real";
 if (ai !== "real" && ai !== "stub") throw new Error(`--ai must be real or stub, not ${ai}`);
+const stray = Boolean(args.stray);
+if (stray && ai !== "stub") throw new Error("--stray needs --ai stub");
 const cwd = targetCheckout(args.cwd);
 const id = typeof args.run === "string" ? args.run : `${stamp()}-${mode}`;
 const dir = join(verifyRoot(), id);
@@ -35,7 +37,7 @@ function freePort() {
 async function startStubAi() {
 	const requests = join(dir, "ai-requests.jsonl");
 	const out = openSync(join(dir, "ai-stub.log"), "a");
-	const child = spawn(process.execPath, [join(import.meta.dirname, "stub-ai.mjs"), requests], {
+	const child = spawn(process.execPath, [join(import.meta.dirname, "stub-ai.mjs"), requests, ...(stray ? ["--stray"] : [])], {
 		detached: true,
 		stdio: ["ignore", out, out, "ipc"],
 		windowsHide: true,
@@ -45,7 +47,7 @@ async function startStubAi() {
 		child.once("exit", (code) => fail(new Error(`The stub AI exited with ${code} before it was ready. See .verify/${id}/ai-stub.log`)));
 	});
 	child.unref();
-	return { pid: child.pid, port, url, requests: fromMain(requests) };
+	return { pid: child.pid, port, url, requests: fromMain(requests), stray };
 }
 
 if (mode === "start" && !args["no-build"]) {

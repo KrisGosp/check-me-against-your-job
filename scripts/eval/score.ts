@@ -175,3 +175,13 @@ export function notShownMissing(mentions: Mention[], results: Result[]): Mention
 		(mention) => !results.some((result) => result.status === "missing" && matchesMention(result.term, mention)),
 	);
 }
+
+// Every way in which the shown terms differ from the full list of terms that may be shown.
+export function shownDifferences(allowed: string[], results: Result[]): string[] {
+	const allowedKeys = new Set(allowed.map(comparable));
+	const shownKeys = new Set(results.map((result) => comparable(result.term)));
+	return [
+		...results.filter((result) => !allowedKeys.has(comparable(result.term))).map((result) => `${result.term} is shown`),
+		...allowed.filter((term) => !shownKeys.has(comparable(term))).map((term) => `${term} is not shown`),
+	];
+}
